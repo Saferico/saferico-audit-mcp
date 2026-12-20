@@ -5,6 +5,8 @@
  *   npx -y github:Saferico/saferico-audit-mcp          start on stdio
  *   saferico-audit-mcp --print-tools                   what the agent will see
  *   saferico-audit-mcp --engine-version 2026.09.01     pin the engine
+ *   saferico-audit-mcp scan contracts/ --sarif x.sarif  the same loop in CI
+ *   saferico-audit-mcp outline src/                    the attack surface
  *
  * stdout belongs to the protocol. Everything a human should read goes to
  * stderr, and --print-tools is the one exception because its whole job is to
@@ -15,6 +17,19 @@ import { TOOLS } from "../lib/tools.mjs";
 import { AUDIT_URL } from "../lib/brief.mjs";
 
 const argv = process.argv.slice(2);
+
+/* Subcommands run the same tools from a terminal or a CI job, then exit with
+   the gate's verdict. They write to stdout freely: no protocol is running. */
+if (argv[0] === "scan" || argv[0] === "outline") {
+  const { runCli } = await import("../lib/cli.mjs");
+  try {
+    process.exitCode = await runCli(argv[0], argv.slice(1));
+  } catch (e) {
+    process.stderr.write(`saferico-audit-mcp: ${(e && e.message) || e}\n`);
+    process.exitCode = 2;
+  }
+} else {
+
 const has = (name) => argv.includes(`--${name}`);
 const value = (name) => {
   const i = argv.indexOf(`--${name}`);
@@ -34,6 +49,10 @@ if (has("help") || has("h")) {
     `SaferICO detector engine on this machine. Nothing is uploaded and no key is needed.\n\n` +
     `Usage:\n` +
     `  saferico-audit-mcp                 start the server on stdio (what a client runs)\n` +
+    `  saferico-audit-mcp scan <path|0xaddress> [--fail-on high] [--sarif out.sarif] [--markdown out.md]\n` +
+    `                     [--exclude "test/**,script/**"] [--slither on] [--chain base] [--json]\n` +
+    `                                     scan from a terminal or CI; exits 1 when the gate fails\n` +
+    `  saferico-audit-mcp outline <path>  map contracts and the entry points anyone can call\n` +
     `  saferico-audit-mcp --print-tools   print the tool names and schemas as JSON\n` +
     `  saferico-audit-mcp --version       print the version\n\n` +
     `Options:\n` +
@@ -62,3 +81,4 @@ if (unknown.length) {
 }
 
 await serve({ engineVersion: value("engine-version") || undefined, origin: value("origin") || undefined });
+}

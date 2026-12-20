@@ -33,15 +33,20 @@ test("ping is answered", async () => {
 test("tools/list publishes every tool with a schema and a description", async () => {
   const res = await handleMessage(req(3, "tools/list"));
   const tools = res.result.tools;
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 12);
+  /* Two tools change something: dismiss records a decision in the session,
+     export may write a file. Every other tool must say it changes nothing,
+     and none of them may claim to be destructive. */
+  const writers = new Set(["saferico_dismiss", "saferico_export"]);
   for (const t of tools) {
     assert.equal(typeof t.name, "string");
     assert.ok(t.description.length > 40, `${t.name} needs a description an agent can choose from`);
     assert.equal(t.inputSchema.type, "object");
-    assert.equal(t.annotations.readOnlyHint, true, `${t.name} must declare that it changes nothing`);
+    assert.equal(t.annotations.readOnlyHint, !writers.has(t.name), `${t.name} readOnlyHint is wrong`);
+    assert.equal(t.annotations.destructiveHint, false, `${t.name} must not be destructive`);
   }
   const names = tools.map((t) => t.name);
-  for (const expected of ["saferico_scan", "saferico_scan_source", "saferico_triage", "saferico_finding", "saferico_findings", "saferico_verify_fix", "saferico_audit_brief", "saferico_engine_info"]) {
+  for (const expected of ["saferico_scan", "saferico_scan_source", "saferico_scan_address", "saferico_outline", "saferico_triage", "saferico_finding", "saferico_findings", "saferico_dismiss", "saferico_verify_fix", "saferico_export", "saferico_audit_brief", "saferico_engine_info"]) {
     assert.ok(names.includes(expected), `missing ${expected}`);
   }
 });
@@ -70,8 +75,31 @@ test("a wrong jsonrpc field is refused", async () => {
   assert.equal(res.error.code, -32600);
 });
 
+test("prompts are listed and rendered with their arguments", async () => {
+  const init = await handleMessage(req(1, "initialize", { protocolVersion: LATEST_PROTOCOL }));
+  assert.ok(init.result.capabilities.prompts);
+  const list = await handleMessage(req(10, "prompts/list"));
+  const names = list.result.prompts.map((p) => p.name);
+  assert.deepEqual(names, ["saferico-audit-loop", "saferico-pre-deploy", "saferico-review-deployed"]);
+  assert.ok(list.result.prompts.every((p) => !("build" in p)));
+  const got = await handleMessage(req(11, "prompts/get", { name: "saferico-audit-loop", arguments: { path: "src/" } }));
+  assert.match(got.result.messages[0].content.text, /saferico_scan on `src\/`/);
+  const missing = await handleMessage(req(12, "prompts/get", { name: "saferico-audit-loop", arguments: {} }));
+  assert.equal(missing.error.code, -32602);
+  const unknown = await handleMessage(req(13, "prompts/get", { name: "nope" }));
+  assert.match(unknown.error.message, /Unknown prompt/);
+});
+
+test("a JSON-RPC batch gets a batch of replies, notifications left out", async () => {
+  const res = await handleMessage([req(20, "ping"), { jsonrpc: "2.0", method: "notifications/initialized" }, req(21, "ping")]);
+  assert.ok(Array.isArray(res));
+  assert.deepEqual(res.map((r) => r.id), [20, 21]);
+  assert.equal(await handleMessage([{ jsonrpc: "2.0", method: "notifications/initialized" }]), null);
+  assert.equal((await handleMessage([])).error.code, -32600);
+});
+
 test("unimplemented namespaces say so instead of pretending", async () => {
-  for (const method of ["resources/list", "prompts/list"]) {
+  for (const method of ["resources/list", "resources/templates/list"]) {
     const res = await handleMessage(req(8, method));
     assert.equal(res.error.code, -32601);
   }

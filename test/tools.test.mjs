@@ -22,6 +22,18 @@ test("integers must be integers and at least 1", () => {
   assert.throws(() => validateArgs(tool("saferico_scan"), { path: "x", maxFiles: 0 }), /at least 1/);
 });
 
+test("each integer has its own minimum, so offset 0 is allowed", () => {
+  assert.deepEqual(validateArgs(tool("saferico_findings"), { scan_id: "s", offset: 0 }), { scan_id: "s", offset: 0 });
+  assert.throws(() => validateArgs(tool("saferico_findings"), { scan_id: "s", limit: 0 }), /at least 1/);
+});
+
+test("booleans and string lists are type-checked", () => {
+  assert.throws(() => validateArgs(tool("saferico_scan"), { path: "x", useIgnoreFile: "yes" }), /true or false/);
+  assert.throws(() => validateArgs(tool("saferico_scan"), { path: "x", exclude: "test/**" }), /must be a list/);
+  assert.throws(() => validateArgs(tool("saferico_scan"), { path: "x", exclude: [""] }), /non-empty string/);
+  assert.throws(() => validateArgs(tool("saferico_dismiss"), { scan_id: "s", findings: [], reason: "r" }), /"findings" is required/);
+});
+
 test("a valid call passes through untouched", () => {
   const args = { path: "contracts", failOn: "critical", maxFiles: 10 };
   assert.deepEqual(validateArgs(tool("saferico_scan"), args), args);
