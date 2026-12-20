@@ -86,3 +86,37 @@ test("scanning a path with no Solidity is an error, not a clean report", { skip:
 test("scanning a path that does not exist is an error", async () => {
   await assert.rejects(() => callTool("saferico_scan", { path: "/nope/not/here" }), /No such path/);
 });
+
+test("the precision pass does not eat the planted flaws", { skip: engineReady ? false : `engine unavailable: ${why}` }, async () => {
+  /* The whole risk of a filter is recall. These four are labelled in bench/,
+     written before the filter existed: an unprotected mint, a missing
+     access-control check, a weak-randomness lottery, and a delegatecall. */
+  const cases = [
+    ["06-unprotected-mint.sol", "SAFE-0006"],
+    ["05-weak-random.sol", "SAFE-0065"],
+    ["04-delegatecall.sol", "SAFE-0028"],
+    ["02-txorigin.sol", "SAFE-0004"],
+  ];
+  for (const [file, detector] of cases) {
+    const target = path.join(root, "bench", "contracts", file);
+    const scan = await callTool("saferico_scan", { path: target, failOn: "none" });
+    const kept = scan.findings.map((f) => f.detector);
+    const raw = await callTool("saferico_scan", { path: target, failOn: "none", raw: true });
+    const rawHas = raw.findings.some((f) => f.detector === detector);
+    if (!rawHas) continue; // the engine never fired it; not the filter's business
+    assert.ok(kept.includes(detector), `${file}: the filter dropped ${detector}, which is the planted flaw`);
+  }
+});
+
+test("the precision pass reports what it removed, and raw turns it off", { skip: engineReady ? false : `engine unavailable: ${why}` }, async () => {
+  const normal = await callTool("saferico_scan", { path: before, failOn: "none" });
+  const raw = await callTool("saferico_scan", { path: before, failOn: "none", raw: true });
+  assert.ok(raw.total_findings >= normal.total_findings, "raw must never report fewer findings than the filtered scan");
+  if (normal.precision) {
+    assert.equal(normal.precision.findings_before, raw.total_findings);
+    assert.equal(normal.precision.findings_after, normal.total_findings);
+    assert.equal(normal.precision.dropped, normal.precision.findings_before - normal.precision.findings_after);
+    for (const d of normal.precision.dropped_detail) assert.ok(d.reason && d.file, "every drop carries a reason and a file");
+  }
+  assert.equal(raw.precision, undefined);
+});

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T23:10:46.777Z",
+  "generated_at": "2026-12-20T23:14:29.586Z",
   "engine": {
     "version": "2026.12.17",
     "detectors": 201,
@@ -10,9 +10,9 @@
     "vulnerable": 12,
     "clean": 3,
     "caught": 10,
-    "findings": 56,
-    "clean_contract_findings": 13,
-    "extras": 44
+    "findings": 51,
+    "clean_contract_findings": 10,
+    "extras": 39
   },
   "cases": [
     {
@@ -255,13 +255,6 @@
           "line": 1,
           "title": "Reward Inflation / Incorrect Reward Accounting",
           "confidence": "file-level"
-        },
-        {
-          "id": "SAFE-0304",
-          "severity": "low",
-          "line": 15,
-          "title": "Missing Zero-Value Validation on Value-Moving Function",
-          "confidence": "located"
         }
       ],
       "ok": true
@@ -496,13 +489,6 @@
           "line": 1,
           "title": "Missing Event Emission on Critical Action",
           "confidence": "file-level"
-        },
-        {
-          "id": "SAFE-0304",
-          "severity": "low",
-          "line": 10,
-          "title": "Missing Zero-Value Validation on Value-Moving Function",
-          "confidence": "located"
         }
       ],
       "ok": true
@@ -524,17 +510,10 @@
         },
         {
           "id": "SAFE-0109",
-          "severity": "medium",
+          "severity": "info",
           "line": 1,
           "title": "ERC20 approve() Race Condition",
           "confidence": "file-level"
-        },
-        {
-          "id": "SAFE-0304",
-          "severity": "low",
-          "line": 27,
-          "title": "Missing Zero-Value Validation on Value-Moving Function",
-          "confidence": "located"
         }
       ],
       "ok": false
@@ -553,13 +532,6 @@
           "line": 1,
           "title": "Reward Inflation / Incorrect Reward Accounting",
           "confidence": "file-level"
-        },
-        {
-          "id": "SAFE-0140",
-          "severity": "low",
-          "line": 42,
-          "title": "Missing Zero-Address Validation on Critical Setter",
-          "confidence": "located"
         }
       ],
       "ok": false
@@ -619,13 +591,6 @@
           "severity": "high",
           "line": 65,
           "title": "Missing Claimed Flag, Double Claim",
-          "confidence": "located"
-        },
-        {
-          "id": "SAFE-0304",
-          "severity": "low",
-          "line": 57,
-          "title": "Missing Zero-Value Validation on Value-Moving Function",
           "confidence": "located"
         }
       ],

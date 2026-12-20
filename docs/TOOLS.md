@@ -24,8 +24,12 @@ Audit every `.sol` file under a path. The starting point.
 | `failOn` | enum | no | `critical`, `high`, `medium`, `low`, `info`, `none`. Default `high`. |
 | `maxFiles` | integer | no | Stop after this many files. Default 400. |
 | `engineVersion` | string | no | Pin the engine for a reproducible result. Default `latest`. |
+| `useIgnoreFile` | boolean | no | Apply `.saferico-ignore.json` if one is in the scanned directory. Default `true`. |
+| `raw` | boolean | no | Turn the precision pass off and report every finding the engine produced. Default `false`. |
 
-Returns `scan_id`, `files_analysed`, `files_skipped`, `counts`, `total_findings`, `gate`, `score`, `engine`, a 15-row `findings` preview, and `more_findings`.
+Returns `scan_id`, `files_analysed`, `files_skipped`, `counts`, `total_findings`, `gate`, `score`, `engine`, a 15-row `findings` preview, `more_findings`, and, when the pass removed anything, a `precision` block listing how many findings it dropped, why, and which ones.
+
+The precision pass removes findings whose mitigating evidence is in the scanned source, such as a zero-address check inside the function the finding names, or a `mint` that pulls its tokens in with `transferFrom`. It never deletes a finding that names no line: those are downgraded to `info` instead. [`docs/PRECISION.md`](PRECISION.md) has the rules and the measured effect on audited code.
 
 ```json
 {"name":"saferico_scan","arguments":{"path":"examples/token","failOn":"high"}}
@@ -33,7 +37,7 @@ Returns `scan_id`, `files_analysed`, `files_skipped`, `counts`, `total_findings`
 
 ```text
 1 file(s) analysed · engine 2026.12.17 · 201 detectors · score 8/100
-counts: 3 critical, 2 high, 1 medium, 3 low
+counts: 3 critical, 2 high, 0 medium, 2 low, 1 info
 gate: FAIL. 3 critical, 2 high, the gate is set at high and above.
 scan_id: scan-1
 ```

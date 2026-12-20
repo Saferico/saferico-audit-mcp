@@ -47,11 +47,11 @@ tools the agent sees (16):
 &nbsp;
 1 file(s) · engine 2026.12.17 · 201 detectors · score 8/100
 &nbsp;
-  critical 3  high 2  medium 1  low 3  info 0
+  critical 3  high 2  medium 0  low 2  info 1
   critical ##########
   high     #######
-  medium   ###
-  low      ##########
+  medium   
+  low      #######
 &nbsp;
   gate: <span class="critical">FAIL</span>. 3 critical, 2 high, the gate is set at high and above.
 &nbsp;
@@ -60,7 +60,7 @@ tools the agent sees (16):
 &nbsp;
 ── <span class="tool">saferico_triage</span> · what to fix, in order ─────────────────────────────
 &nbsp;
-8 distinct causes across 9 findings
+7 distinct causes across 8 findings
 &nbsp;
 <span class="step">1. [</span><span class="critical">CRITICAL</span> ×2] Missing Access Control on Privileged Function (SAFE-0006)
    at GameToken.sol:23 (mint), GameToken.sol:28 (burnFrom)
@@ -78,8 +78,9 @@ tools the agent sees (16):
    at GameToken.sol:1
    fix: The contract credits the *requested* transferFrom amount rather than the *actual* balance delta
          received.
-<span class="step">5. [</span><span class="medium">MEDIUM</span> ×1] ERC20 approve() Race Condition (SAFE-0109)
+<span class="step">5. [</span><span class="low">LOW</span> ×1] Missing Event Emission on Critical Action (SAFE-0075)
    at GameToken.sol:1
-   fix: approve() overwrites an existing non-zero allowance directly.
+   fix: State-changing admin/critical actions emit no events, hampering off-chain monitoring, incident response,
+         and transparency (and sometimes hiding malicious changes).
 &nbsp;</pre>
 </div></body></html>

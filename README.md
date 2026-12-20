@@ -62,7 +62,7 @@ Requirements: Node 18 or newer. The first scan downloads the detector engine fro
 
 | Tool | The question it answers |
 | --- | --- |
-| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. Takes `exclude` globs, and `slither: "on"` to run Slither as a second engine (see the note on Slither below). |
+| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. Takes `exclude` globs, `slither: "on"` to run Slither as a second engine (see the note on Slither below), and `raw: true` to turn the precision pass off. |
 | `saferico_scan_source` | Same, for a string of Solidity an agent is writing rather than a file on disk. |
 | `saferico_scan_address` | Scan a **deployed** contract: fetches its verified source from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scans it like a folder. |
 | `saferico_outline` | Who can call what? Contracts, inheritance, every function with visibility, mutability and modifiers, the call graph, and the state-changing entry points anyone can reach, unguarded privileged ones first. Pass `function` for its full source, callers and callees. Needs no engine and no compiler. |
@@ -184,9 +184,9 @@ The two misses are named in the report, with what the engine reported instead. S
 
 ## What it reports on code that was already audited
 
-Recall is half the story. On 1,940 lines of OpenZeppelin v5.0.2 and Uniswap v2, this scan reported 79 findings: 49 false positives, 30 true observations about documented design, and no defect those audits missed. Every rule that fired is listed with the reason it is not a bug, so you can see exactly where the noise is before you run it on your own code.
+Recall is half the story. On 1,940 lines of OpenZeppelin v5.0.2 and Uniswap v2, the engine reports 79 findings and the precision pass removes 25 of them. What is left is 54: 31 false positives and 23 true observations about documented design, with no defect those audits missed. Every rule that fired is listed with the reason it is not a bug, so you can see exactly where the noise is before you run it on your own code.
 
-That page is [`docs/PRECISION.md`](docs/PRECISION.md). Read it next to the benchmark: 10 of 12 planted flaws caught, and 79 findings on clean audited code. It is a checklist that reads code for you, not a verdict.
+That page is [`docs/PRECISION.md`](docs/PRECISION.md). Read it next to the benchmark: 10 of 12 planted flaws caught, and 31 false positives on 1,940 lines of audited code. It is a checklist that reads code for you, not a verdict.
 
 ## What the free scan does, and what it does not
 
@@ -227,7 +227,7 @@ This server does not re-implement a single detector. The engine, the detector da
 - [docs/TOOLS.md](docs/TOOLS.md): every tool, its inputs, a worked example.
 - [docs/CI.md](docs/CI.md): the GitHub Action, the CLI commands, exit codes, and how to turn the gate on in a repository that already has findings.
 - [bench/RESULTS.md](bench/RESULTS.md): what it catches, what it misses, what it says about clean code.
-- [docs/PRECISION.md](docs/PRECISION.md): 79 findings on OpenZeppelin and Uniswap, each classified, and what that says about the noise.
+- [docs/PRECISION.md](docs/PRECISION.md): 54 findings on OpenZeppelin and Uniswap after the precision pass, each classified, and what that says about the noise.
 
 ## Development
 
