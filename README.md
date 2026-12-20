@@ -146,7 +146,12 @@ steps:
       path: contracts
       fail-on: high
       exclude: "test/**,script/**"
+      diff: "true"          # on a pull request, only the contracts it changed
 ```
+
+![SARIF for code scanning, and the brief that hands off to a human audit](docs/screenshot-sarif.png)
+
+`sarif` sets the report path, `slither: "on"` adds Slither as a second engine, and `base-ref` pins the comparison. Exit codes are 0 pass, 1 gate failed, 2 the scan could not run.
 
 ## Marking false positives
 
