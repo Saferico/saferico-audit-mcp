@@ -34,7 +34,7 @@ Returns `scan_id`, `files_analysed`, `files_skipped`, `counts`, `total_findings`
 ```text
 1 file(s) analysed · engine 2026.12.17 · 201 detectors · score 8/100
 counts: 3 critical, 2 high, 1 medium, 3 low
-gate: FAIL — 3 critical, 2 high — the gate is set at high and above.
+gate: FAIL. 3 critical, 2 high, the gate is set at high and above.
 scan_id: scan-1
 ```
 
@@ -171,7 +171,7 @@ Did the edit work?
 Matching is on detector, file and function, not line, because a fix that adds a modifier moves every line below it. Returns `verdict` (`improved`, `unchanged`, `mixed`, `worse`), `net_worse`, `fixed`, `still_present`, `introduced`, the counts before and after, and `evidence`: the code around each introduced finding, from the revision just scanned.
 
 ```text
-verdict: IMPROVED — 6 finding(s) gone, nothing new.
+verdict: IMPROVED. 6 finding(s) gone, nothing new.
 before: 3 critical · 2 high · 1 medium · 3 low
 after:  0 critical · 1 high · 1 medium · 1 low
 fixed 6 · still present 3 · introduced 0

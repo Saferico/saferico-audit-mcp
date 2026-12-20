@@ -9,7 +9,7 @@ interface IThing { function poke() external; }
 
 abstract contract Base { function _guard() internal view virtual; }
 
-/* contract Fake { function setOwner() external {} } — commented out */
+/* contract Fake { function setOwner() external {} } commented out */
 contract Vault is Base, Ownable(msg.sender) {
     struct Pos { uint256 a; }
     mapping(address => Pos) internal pos;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * saferico-audit-mcp — the MCP server an AI coding agent starts.
+ * saferico-audit-mcp: the MCP server an AI coding agent starts.
  *
  *   npx -y github:Saferico/saferico-audit-mcp          start on stdio
  *   saferico-audit-mcp --print-tools                   what the agent will see

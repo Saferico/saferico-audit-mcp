@@ -2,7 +2,7 @@
 /**
  * Turn a real transcript into the images in docs/.
  *
- * The input is docs/demo-output.txt — the actual output of `node scripts/demo.mjs`,
+ * The input is docs/demo-output.txt, the actual output of `node scripts/demo.mjs`,
  * captured from a real MCP session against a real scan. Nothing here invents a
  * line of it; this script only decides where each panel breaks and colours the
  * words a terminal would colour. Re-run after changing the demo:
@@ -99,7 +99,7 @@ const frame = (title, body) => `<!doctype html>
 </style></head>
 <body><div class="window">
   <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-    <span class="name">claude-code — saferico-audit-mcp (MCP stdio) — ${esc(title)}</span></div>
+    <span class="name">claude-code · saferico-audit-mcp (MCP stdio) · ${esc(title)}</span></div>
   <pre>${body.flatMap(wrap).map(paint).join("\n")}</pre>
 </div></body></html>`;
 

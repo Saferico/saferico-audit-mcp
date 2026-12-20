@@ -12,7 +12,7 @@ const entry = {
     score: 8,
     failOn: "high",
     counts: { critical: 3, high: 2, medium: 1, low: 3, info: 0 },
-    gate: { verdict: "fail", reason: "3 critical, 2 high — the gate is set at high and above." },
+    gate: { verdict: "fail", reason: "3 critical, 2 high, the gate is set at high and above." },
     engine: { version: "2026.12.17", detectors: 201, vulnClasses: 203 },
     perFile: [{ file: "A.sol", loc: 40 }, { file: "B.sol", loc: 60 }],
     findings: [

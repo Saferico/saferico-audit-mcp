@@ -6,7 +6,7 @@
  * and the diff between the vulnerable example and its fixed copy.
  *
  * It needs network access once, to fetch the engine from saferico.com. When
- * there is none, it skips with a message rather than failing — a security tool
+ * there is none, it skips with a message rather than failing, because a security tool
  * that goes red because a laptop is on a train is a security tool people turn
  * off.
  */

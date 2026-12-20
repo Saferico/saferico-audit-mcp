@@ -1,6 +1,6 @@
 # saferico-audit-mcp
 
-**A free Solidity audit loop for AI coding agents.** Map the attack surface, scan a project or a deployed contract, get an ordered fix plan, fix it, prove the fix worked, record the false positives, and export SARIF for CI — without leaving Claude Code, Cursor or Codex. The 201-detector SaferICO engine runs on your machine: no API key, no account, no credits, nothing uploaded.
+**A free Solidity audit loop for AI coding agents.** Map the attack surface, scan a project or a deployed contract, get an ordered fix plan, fix it, prove the fix worked, record the false positives, and export SARIF for CI, without leaving Claude Code, Cursor or Codex. The 201-detector SaferICO engine runs on your machine: no API key, no account, no credits, nothing uploaded.
 
 [![CI](https://github.com/Saferico/saferico-audit-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Saferico/saferico-audit-mcp/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -56,11 +56,13 @@ Then ask your agent, in plain language:
 
 Requirements: Node 18 or newer. The first scan downloads the detector engine from [saferico.com](https://saferico.com) once, verifies it against a published SHA-256, and keeps it for the rest of the process.
 
+**Not yet proven, stated plainly:** the three snippets above are each client's documented configuration format, and the server speaks MCP over stdio as the protocol tests in `test/protocol.test.mjs` check. None of the three has been driven end to end inside a live Claude Code, Cursor or Codex session yet. If one of them does not connect for you, open an issue with the client and version and it gets fixed.
+
 ## The sixteen tools
 
 | Tool | The question it answers |
 | --- | --- |
-| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. Takes `exclude` globs, and `slither: "on"` to cross-check with Slither as a second engine. |
+| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. Takes `exclude` globs, and `slither: "on"` to run Slither as a second engine (see the note on Slither below). |
 | `saferico_scan_source` | Same, for a string of Solidity an agent is writing rather than a file on disk. |
 | `saferico_scan_address` | Scan a **deployed** contract: fetches its verified source from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scans it like a folder. |
 | `saferico_outline` | Who can call what? Contracts, inheritance, every function with visibility, mutability and modifiers, the call graph, and the state-changing entry points anyone can reach, unguarded privileged ones first. Pass `function` for its full source, callers and callees. Needs no engine and no compiler. |
@@ -107,21 +109,17 @@ That is a localisation grade, not a probability. The engine does not publish one
 
 ## How it compares
 
-Checked against each tool's own public pages in December 2026. Prices change; follow the links.
+Every number and every requirement below was read from that vendor's own page on 2026-12-21. Prices change, so follow the links.
 
-| | saferico-audit-mcp | [Nethermind AuditAgent](https://docs.auditagent.nethermind.io/pricing/subscription-plans) | [SolidityScan](https://solidityscan.com) | [Slither-MCP](https://blog.trailofbits.com/2025/11/15/level-up-your-solidity-llm-tooling-with-slither-mcp/) | [Elytra MCP](https://github.com/ElytraSec/mcp) |
-| --- | --- | --- | --- | --- | --- |
-| Price | **Free, MIT** | $149–$199/month (Pro) or pay per scan | Paid plans, sales-led | Free, AGPLv3 | Free basic scans, paid AI review per call |
-| Account or key | **None** | Browser sign-in, credits or card per scan | Account | None | Optional key |
-| Where your code goes | **Stays on your machine** | Uploaded as a ZIP | Their cloud | Stays local | Sent to their endpoint |
-| Needs the project to compile | **No** | — | — | Yes (Slither) | — |
-| Scan a deployed contract | **Yes, keyless via Sourcify** | — | Yes | — | Yes |
-| Fix, then verify against a baseline | **Yes** | — | — | — | — |
-| False positives on the record | **Inline comments, ignore file, `saferico_dismiss`** | Finding exclusions | — | — | — |
-| SARIF and CI | **Yes: `scan --sarif`, a GitHub Action** | CI trigger on paid plans | CI integrations | — | — |
-| Second engine | **Slither, optional** | — | — | It is Slither | — |
+| | Price | What you need to run it | Where your code goes |
+| --- | --- | --- | --- |
+| **saferico-audit-mcp** | Free, MIT | Node 18 or newer. No account, no key | Stays on your machine; the engine bundle is downloaded once from saferico.com |
+| [Nethermind AuditAgent](https://docs.auditagent.nethermind.io/pricing/subscription-plans) | $149/month billed yearly, $199/month billed monthly (Pro), scanning paid in credits | A GitHub account, or a public repo URL, or a deployed contract address | Their service reads the repository |
+| [SolidityScan](https://solidityscan.com/pricing) | Free tier for gas issues, unlimited lines. Paid audits from $30 | An account | Their cloud |
+| [Slither](https://github.com/crytic/slither), and [slither-mcp](https://blog.trailofbits.com/2025/11/15/level-up-your-solidity-llm-tooling-with-slither-mcp/) on top of it | Free, AGPLv3 | A project that compiles with Foundry or Hardhat | Stays local |
+| [Elytra MCP](https://github.com/ElytraSec/mcp) | Free public endpoints; 1¢ per scan and 2¢ per review above those limits | Nothing for the free endpoints | Sent to their endpoint |
 
-A dash means the feature is not listed on the page linked, not that it can never exist.
+What this repo adds that none of the rows above list on their pages: the same run can triage findings into an order, record a false positive with a reason, then scan again and show what was fixed, what is still there and what is new. That is the loop, and it is in the tool list above.
 
 ## Use it in CI
 
@@ -153,6 +151,8 @@ steps:
 
 `sarif` sets the report path, `slither: "on"` adds Slither as a second engine, and `base-ref` pins the comparison. Exit codes are 0 pass, 1 gate failed, 2 the scan could not run.
 
+**Not yet proven:** the Slither path runs, and it degrades cleanly when Slither is absent (it reports that it did not run instead of failing the scan). The "both engines agree" marking on a finding has not yet been exercised against a real Slither install, so treat that label as untested until it is.
+
 ## Marking false positives
 
 A suppressed finding leaves the gate and the fix plan and stays in every report, SARIF included, with the reason given for it. Three ways to record one:
@@ -182,6 +182,12 @@ An entry without a reason, or one that names no detector, file or function, is r
 
 The two misses are named in the report, with what the engine reported instead. So is every finding on the clean code, because that is the triage work a person actually does. The labels are ours, not an independent dataset, and the report says that too. Reproduce with `npm run bench`.
 
+## What it reports on code that was already audited
+
+Recall is half the story. On 1,940 lines of OpenZeppelin v5.0.2 and Uniswap v2, this scan reported 79 findings: 49 false positives, 30 true observations about documented design, and no defect those audits missed. Every rule that fired is listed with the reason it is not a bug, so you can see exactly where the noise is before you run it on your own code.
+
+That page is [`docs/PRECISION.md`](docs/PRECISION.md). Read it next to the benchmark: 10 of 12 planted flaws caught, and 79 findings on clean audited code. It is a checklist that reads code for you, not a verdict.
+
 ## What the free scan does, and what it does not
 
 This is an automated detector pass. It is genuinely useful, and it is not an audit. Both halves of that sentence are load-bearing, so the tool says so in its own output, not only here.
@@ -202,7 +208,7 @@ Closing that gap is what a human-led audit is for: engineers read every line, mo
 
 ## Privacy
 
-The detectors run in your process, on your files. The only network requests are the one that fetches the engine bundle from saferico.com, which is then checked against the SHA-256 in the published manifest, and — only when you call `saferico_scan_address` — a request to Sourcify carrying the chain id and the public address you asked about. Your source, your findings and your file names stay on the machine. There is no telemetry, no upload path, and no key to leak.
+The detectors run in your process, on your files. The only network requests are the one that fetches the engine bundle from saferico.com, which is then checked against the SHA-256 in the published manifest, and, only when you call `saferico_scan_address`, a request to Sourcify carrying the chain id and the public address you asked about. Your source, your findings and your file names stay on the machine. There is no telemetry, no upload path, and no key to leak.
 
 Pin an engine version when you need a reproducible result:
 
@@ -221,6 +227,7 @@ This server does not re-implement a single detector. The engine, the detector da
 - [docs/TOOLS.md](docs/TOOLS.md): every tool, its inputs, a worked example.
 - [docs/CI.md](docs/CI.md): the GitHub Action, the CLI commands, exit codes, and how to turn the gate on in a repository that already has findings.
 - [bench/RESULTS.md](bench/RESULTS.md): what it catches, what it misses, what it says about clean code.
+- [docs/PRECISION.md](docs/PRECISION.md): 79 findings on OpenZeppelin and Uniswap, each classified, and what that says about the noise.
 
 ## Development
 

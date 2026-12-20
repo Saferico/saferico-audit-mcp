@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T21:39:16.101Z",
+  "generated_at": "2026-12-20T23:10:46.777Z",
   "engine": {
     "version": "2026.12.17",
     "detectors": 201,
@@ -38,7 +38,7 @@
           "id": "SAFE-0249",
           "severity": "high",
           "line": 13,
-          "title": "Missing Claimed Flag — Double Claim",
+          "title": "Missing Claimed Flag, Double Claim",
           "confidence": "located"
         },
         {
@@ -215,7 +215,7 @@
           "id": "SAFE-0301",
           "severity": "medium",
           "line": 1,
-          "title": "Locked Ether — Receives ETH With No Withdraw Path",
+          "title": "Locked Ether, Receives ETH With No Withdraw Path",
           "confidence": "file-level"
         }
       ],
@@ -317,7 +317,7 @@
           "id": "SAFE-0301",
           "severity": "medium",
           "line": 1,
-          "title": "Locked Ether — Receives ETH With No Withdraw Path",
+          "title": "Locked Ether, Receives ETH With No Withdraw Path",
           "confidence": "file-level"
         },
         {
@@ -618,7 +618,7 @@
           "id": "SAFE-0249",
           "severity": "high",
           "line": 65,
-          "title": "Missing Claimed Flag — Double Claim",
+          "title": "Missing Claimed Flag, Double Claim",
           "confidence": "located"
         },
         {

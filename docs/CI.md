@@ -35,7 +35,7 @@ That writes `saferico.sarif` and uploads it, so findings appear in the repositor
 | `sarif` | `saferico.sarif` | Where the SARIF report goes. |
 | `upload-sarif` | `true` | Upload it to code scanning. Set `false` if the token has no `security-events` permission. |
 | `exclude` | empty | Comma-separated paths or globs to skip, e.g. `test/**,script/**`. |
-| `slither` | `off` | `on` runs Slither as a second engine and marks findings both engines agree on; `require` fails if it cannot run. |
+| `slither` | `off` | `on` runs Slither as a second engine and marks findings both engines agree on; `require` fails if it cannot run. The cross-engine marking is untested against a real Slither install so far; the scan itself is not affected. |
 | `diff` | `false` | Audit only the files that changed. `true` on a pull request is the usual setting. |
 | `base-ref` | empty | With `diff`, the ref to compare against. Defaults to the pull request base, or the previous commit on a push. |
 | `engine-version` | `latest` | Pin the engine for a reproducible result. |

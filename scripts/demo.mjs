@@ -3,7 +3,7 @@
  * A real MCP session, start to finish, printed as text.
  *
  * This exists so the README can show what the server actually does without
- * asking the reader to configure an agent first — and so the screenshots in
+ * asking the reader to configure an agent first, and so the screenshots in
  * docs/ are a transcript of a run, not a mock-up. It speaks the same
  * newline-delimited JSON-RPC a client does; nothing here is special-cased
  * inside the server.
@@ -101,7 +101,7 @@ try {
   for (const sev of ["critical", "high", "medium", "low"]) {
     console.log(`  ${sev.padEnd(8)} ${bar(scan.counts[sev])}`);
   }
-  console.log(`\n  gate: ${scan.gate.verdict.toUpperCase()} — ${scan.gate.reason}`);
+  console.log(`\n  gate: ${scan.gate.verdict.toUpperCase()}. ${scan.gate.reason}`);
   console.log(`\n  scan_id: ${scan.scan_id}`);
 
   console.log(rule("saferico_triage · what to fix, in order"));
@@ -126,7 +126,7 @@ try {
 
   console.log(rule("saferico_verify_fix · the same contract after the fix"));
   const diff = await call("saferico_verify_fix", { baseline_scan_id: scan.scan_id, path: fixed });
-  console.log(`\n  verdict: ${diff.verdict.toUpperCase()} — ${diff.reason}`);
+  console.log(`\n  verdict: ${diff.verdict.toUpperCase()}. ${diff.reason}`);
   console.log(
     `  before: ${["critical", "high", "medium", "low"].map((s) => `${diff.counts.before[s]} ${s}`).join(" · ")}` +
     `\n  after:  ${["critical", "high", "medium", "low"].map((s) => `${diff.counts.after[s]} ${s}`).join(" · ")}`

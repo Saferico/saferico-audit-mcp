@@ -174,7 +174,7 @@ test("export: SARIF keeps suppressed results with a justification, and writes sa
   await assert.rejects(() => callTool("saferico_export", { scan_id: scan.scan_id, format: "markdown", output_path: path.join(dir, "x.sh") }, ctx), /must end in/);
 
   const md = await callTool("saferico_export", { scan_id: scan.scan_id, format: "markdown", project: "Game" }, ctx);
-  assert.match(md.content, /# SaferICO findings report — Game/);
+  assert.match(md.content, /# SaferICO findings report: Game/);
   assert.match(md.content, /```solidity/);
   assert.match(md.content, /## Suppressed findings/);
 

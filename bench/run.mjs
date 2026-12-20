@@ -87,7 +87,7 @@ lines.push("| --- | --- | --- | --- |");
 for (const c of cases) {
   const where = c.caught.length
     ? c.fired.filter((f) => c.accept.includes(f.id)).map((f) => `${f.id} line ${f.line}`).slice(0, 2).join(", ")
-    : "—";
+    : "none";
   const verdict =
     c.kind === "clean"
       ? c.fired.length === 0
@@ -107,7 +107,7 @@ if (!misses.length) {
   lines.push("Nothing in this corpus was missed. That is a statement about a 12-flaw corpus, not about the engine.");
 } else {
   for (const m of misses) {
-    lines.push(`- **\`${m.file}\`** — ${m.planted}. Expected one of ${m.accept.join(", ")}; the engine reported ${m.firedIds.length ? m.firedIds.join(", ") : "nothing at all"}.`);
+    lines.push(`- **\`${m.file}\`**: ${m.planted}. Expected one of ${m.accept.join(", ")}; the engine reported ${m.firedIds.length ? m.firedIds.join(", ") : "nothing at all"}.`);
   }
 }
 lines.push("");
@@ -124,7 +124,7 @@ for (const c of clean) {
     lines.push(`- \`${c.file}\`: nothing. The engine stayed quiet on careful code.`);
     continue;
   }
-  lines.push(`- \`${c.file}\`: ${c.fired.length} finding(s) — ${c.fired.map((f) => `${f.id} (${f.severity}, line ${f.line}, ${f.confidence})`).join(", ")}`);
+  lines.push(`- \`${c.file}\`: ${c.fired.length} finding(s): ${c.fired.map((f) => `${f.id} (${f.severity}, line ${f.line}, ${f.confidence})`).join(", ")}`);
 }
 lines.push("");
 lines.push(

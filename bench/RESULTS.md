@@ -17,7 +17,7 @@ Read the recall as a floor, not a ceiling, and read the clean-contract number as
 | --- | --- | --- | --- |
 | `01-reentrancy.sol` | withdraw() sends ether before zeroing the balance | SAFE-0001 line 13 | caught |
 | `02-txorigin.sol` | authorization checks tx.origin | SAFE-0007 line 11 | caught |
-| `03-unchecked-call.sol` | low-level call return value ignored, payment marked done | — | **missed** |
+| `03-unchecked-call.sol` | low-level call return value ignored, payment marked done | none | **missed** |
 | `04-delegatecall.sol` | delegatecall to a caller-supplied target with no access control | SAFE-0028 line 11 | caught |
 | `05-weak-random.sol` | lottery winner from block.prevrandao and block.timestamp | SAFE-0065 line 1 | caught |
 | `06-unprotected-mint.sol` | mint() with no access control | SAFE-0006 line 15, SAFE-0053 line 15 | caught |
@@ -25,24 +25,24 @@ Read the recall as a floor, not a ceiling, and read the clean-contract number as
 | `08-spot-oracle.sol` | price read from AMM reserves at call time | SAFE-0022 line 1, SAFE-0101 line 1 | caught |
 | `09-selfdestruct.sol` | selfdestruct reachable by anyone | SAFE-0116 line 14 | caught |
 | `10-signature-replay.sol` | ecrecover over a hash with no nonce and no chain id | SAFE-0044 line 1 | caught |
-| `11-division-order.sol` | division before multiplication in the fee | — | **missed** |
+| `11-division-order.sol` | division before multiplication in the fee | none | **missed** |
 | `12-pre08-overflow.sol` | pre-0.8 pragma with no SafeMath, balance wraps on underflow | SAFE-0016 line 1 | caught |
-| `20-clean-erc20.sol` | nothing | — | 3 finding(s) on clean code |
-| `21-clean-ownable.sol` | nothing | — | 2 finding(s) on clean code |
-| `22-clean-vault.sol` | nothing | — | 8 finding(s) on clean code |
+| `20-clean-erc20.sol` | nothing | none | 3 finding(s) on clean code |
+| `21-clean-ownable.sol` | nothing | none | 2 finding(s) on clean code |
+| `22-clean-vault.sol` | nothing | none | 8 finding(s) on clean code |
 
 ## What it misses
 
-- **`03-unchecked-call.sol`** — low-level call return value ignored, payment marked done. Expected one of SAFE-0026; the engine reported SAFE-0001, SAFE-0029.
-- **`11-division-order.sol`** — division before multiplication in the fee. Expected one of SAFE-0017; the engine reported nothing at all.
+- **`03-unchecked-call.sol`**: low-level call return value ignored, payment marked done. Expected one of SAFE-0026; the engine reported SAFE-0001, SAFE-0029.
+- **`11-division-order.sol`**: division before multiplication in the fee. Expected one of SAFE-0017; the engine reported nothing at all.
 
 A miss is the most useful line in this document: it is a class of bug that will not appear in a scan report, so a reviewer who trusts the scan alone will not look for it.
 
 ## What it reports on code with nothing wrong
 
-- `20-clean-erc20.sol`: 3 finding(s) — SAFE-0107 (high, line 1, file-level), SAFE-0109 (medium, line 1, file-level), SAFE-0304 (low, line 27, located)
-- `21-clean-ownable.sol`: 2 finding(s) — SAFE-0067 (high, line 1, file-level), SAFE-0140 (low, line 42, located)
-- `22-clean-vault.sol`: 8 finding(s) — SAFE-0018 (high, line 1, file-level), SAFE-0027 (high, line 1, file-level), SAFE-0052 (high, line 1, file-level), SAFE-0107 (high, line 1, file-level), SAFE-0208 (high, line 1, file-level), SAFE-0220 (high, line 1, file-level), SAFE-0249 (high, line 65, located), SAFE-0304 (low, line 57, located)
+- `20-clean-erc20.sol`: 3 finding(s): SAFE-0107 (high, line 1, file-level), SAFE-0109 (medium, line 1, file-level), SAFE-0304 (low, line 27, located)
+- `21-clean-ownable.sol`: 2 finding(s): SAFE-0067 (high, line 1, file-level), SAFE-0140 (low, line 42, located)
+- `22-clean-vault.sol`: 8 finding(s): SAFE-0018 (high, line 1, file-level), SAFE-0027 (high, line 1, file-level), SAFE-0052 (high, line 1, file-level), SAFE-0107 (high, line 1, file-level), SAFE-0208 (high, line 1, file-level), SAFE-0220 (high, line 1, file-level), SAFE-0249 (high, line 65, located), SAFE-0304 (low, line 57, located)
 
 These are the false positives a person has to triage. Most are file-level: the detector matched a pattern somewhere in the file and named no line, which is exactly what `confidence: file-level` warns about.
 
