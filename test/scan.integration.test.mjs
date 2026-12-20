@@ -1,0 +1,76 @@
+/**
+ * A real scan, through the real tools, against the real engine.
+ *
+ * This is the test that would have caught every integration mistake the unit
+ * tests cannot see: the engine download, the scan_id handoff, the finding ref,
+ * and the diff between the vulnerable example and its fixed copy.
+ *
+ * It needs network access once, to fetch the engine from saferico.com. When
+ * there is none, it skips with a message rather than failing — a security tool
+ * that goes red because a laptop is on a train is a security tool people turn
+ * off.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadEngine } from "saferico";
+import { callTool } from "../lib/tools.mjs";
+import { reset } from "../lib/store.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const before = path.join(root, "examples", "token");
+const after = path.join(root, "examples", "token-fixed");
+
+let engineReady = false;
+let why = "";
+try {
+  await loadEngine({ onLog: () => {} });
+  engineReady = true;
+} catch (e) {
+  why = (e && e.message) || String(e);
+}
+
+test("scan, triage, open a finding, verify the fix, write the brief", { skip: engineReady ? false : `engine unavailable: ${why}` }, async () => {
+  reset();
+
+  const scan = await callTool("saferico_scan", { path: before, failOn: "high" });
+  assert.equal(scan.files_analysed, 1);
+  assert.ok(scan.scan_id);
+  assert.equal(scan.counts.critical, 3);
+  assert.equal(scan.gate.verdict, "fail");
+  assert.equal(scan.engine.detectors, 201);
+  assert.match(scan.limits, /not business-logic/);
+  assert.equal(scan.human_audit, "https://saferico.com");
+
+  const plan = await callTool("saferico_triage", { scan_id: scan.scan_id, top: 3 });
+  assert.equal(plan.plan[0].detector, "SAFE-0006");
+  assert.match(plan.plan_text, /fix:/);
+
+  const finding = await callTool("saferico_finding", { scan_id: scan.scan_id, finding: "F1", context: 2 });
+  assert.match(finding.code.text, /function mint/);
+  assert.equal(finding.severity, "critical");
+
+  const page = await callTool("saferico_findings", { scan_id: scan.scan_id, severity: "critical", limit: 2 });
+  assert.equal(page.total_matching, 3);
+  assert.equal(page.rows.length, 2);
+
+  const diff = await callTool("saferico_verify_fix", { baseline_scan_id: scan.scan_id, path: after });
+  assert.equal(diff.verdict, "improved");
+  assert.equal(diff.introduced_total, 0);
+  assert.ok(diff.fixed_total >= 5, `expected the fix to remove findings, removed ${diff.fixed_total}`);
+  assert.ok(diff.score.after > diff.score.before);
+
+  const brief = await callTool("saferico_audit_brief", { scan_id: scan.scan_id, project: "GameToken" });
+  assert.match(brief.markdown, /# Security review brief — GameToken/);
+  assert.match(brief.markdown, /It is not an audit/);
+  assert.match(brief.markdown, /https:\/\/saferico\.com/);
+});
+
+test("scanning a path with no Solidity is an error, not a clean report", { skip: engineReady ? false : `engine unavailable: ${why}` }, async () => {
+  await assert.rejects(() => callTool("saferico_scan", { path: path.join(root, "docs") }), /No Solidity files were read/);
+});
+
+test("scanning a path that does not exist is an error", async () => {
+  await assert.rejects(() => callTool("saferico_scan", { path: "/nope/not/here" }), /No such path/);
+});

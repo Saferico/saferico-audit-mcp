@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>scan + triage</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: #0d1117; font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .window { background: #161b22; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #1c2129; border-bottom: 1px solid #30363d; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .r { background: #ff5f57 } .y { background: #febc2e } .g { background: #28c840 }
+  .name { margin-left: 8px; color: #8b949e; font-size: 13px; }
+  pre { margin: 0; padding: 20px 22px; color: #e6edf3; white-space: pre; overflow: hidden; }
+  .critical { color: #ff7b72; font-weight: 700 }
+  .high { color: #ffa657; font-weight: 700 }
+  .medium { color: #e3b341 }
+  .low { color: #79c0ff }
+  .ok { color: #3fb950; font-weight: 700 }
+  .link { color: #79c0ff; text-decoration: underline }
+  .tool { color: #d2a8ff }
+  .step { color: #d2a8ff; font-weight: 700 }
+</style></head>
+<body><div class="window">
+  <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="name">claude-code — saferico-audit-mcp (MCP stdio) — scan + triage</span></div>
+  <pre>── connected · saferico-audit-mcp 0.1.0 · protocol 2025-06-18 ──────────
+&nbsp;
+tools the agent sees (8):
+  <span class="tool">saferico_scan</span>
+  <span class="tool">saferico_scan_source</span>
+  <span class="tool">saferico_triage</span>
+  <span class="tool">saferico_finding</span>
+  <span class="tool">saferico_findings</span>
+  <span class="tool">saferico_verify_fix</span>
+  <span class="tool">saferico_audit_brief</span>
+  <span class="tool">saferico_engine_info</span>
+&nbsp;
+&nbsp;
+── <span class="tool">saferico_scan</span> · examples/token ──────────────────────────────────────
+&nbsp;
+1 file(s) · engine 2026.12.17 · 201 detectors · score 8/100
+&nbsp;
+  critical 3  high 2  medium 1  low 3  info 0
+  critical ##########
+  high     #######
+  medium   ###
+  low      ##########
+&nbsp;
+  gate: <span class="critical">FAIL</span> — 3 critical, 2 high — the gate is set at high and above.
+&nbsp;
+  scan_id: scan-1
+&nbsp;
+&nbsp;
+── <span class="tool">saferico_triage</span> · what to fix, in order ─────────────────────────────
+&nbsp;
+8 distinct causes across 9 findings
+&nbsp;
+<span class="step">1. [</span><span class="critical">CRITICAL</span> ×2] Missing Access Control on Privileged Function (SAFE-0006)
+   at GameToken.sol:23 (mint), GameToken.sol:28 (burnFrom)
+   fix: A state-changing function that should be restricted (mint, withdraw, setOwner, upgrade) has no
+         authorization modifier, letting any address call it and seize control or funds.
+<span class="step">2. [</span><span class="critical">CRITICAL</span> ×1] Unsafe / Unprotected Minting (SAFE-0053)
+   at GameToken.sol:23 (mint)
+   fix: A mint function lacks access control, supply caps, or proper accounting, letting an attacker mint
+         unlimited tokens and dump or drain liquidity (infinite mint).
+<span class="step">3. [</span><span class="high">HIGH</span> ×1] Burn Authorization / Burn-From Missing Checks (SAFE-0055)
+   at GameToken.sol:28 (burnFrom)
+   fix: A burn or burnFrom function does not verify allowance/ownership, letting an attacker burn other users'
+         tokens, or burns without updating dependent accounting (rewards, shares).
+<span class="step">4. [</span><span class="high">HIGH</span> ×1] Fee-on-Transfer / Rebasing Token Mis-Accounting (SAFE-0107)
+   at GameToken.sol:1
+   fix: The contract credits the *requested* transferFrom amount rather than the *actual* balance delta
+         received.
+<span class="step">5. [</span><span class="medium">MEDIUM</span> ×1] ERC20 approve() Race Condition (SAFE-0109)
+   at GameToken.sol:1
+   fix: approve() overwrites an existing non-zero allowance directly.
+&nbsp;</pre>
+</div></body></html>

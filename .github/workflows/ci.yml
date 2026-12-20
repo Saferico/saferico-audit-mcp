@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+      # The integration test skips itself when the engine cannot be fetched, so
+      # this job does not go red because saferico.com rate-limited a runner.
+      - name: Tool schemas an agent will see
+        run: node bin/server.mjs --print-tools > /dev/null

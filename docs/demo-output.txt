@@ -1,0 +1,105 @@
+
+────────────────────────────────────────────────────────────────────────
+connected · saferico-audit-mcp 0.1.0 · protocol 2025-06-18
+────────────────────────────────────────────────────────────────────────
+
+tools the agent sees (8):
+  saferico_scan
+  saferico_scan_source
+  saferico_triage
+  saferico_finding
+  saferico_findings
+  saferico_verify_fix
+  saferico_audit_brief
+  saferico_engine_info
+
+────────────────────────────────────────────────────────────────────────
+saferico_scan · examples/token
+────────────────────────────────────────────────────────────────────────
+
+1 file(s) · engine 2026.12.17 · 201 detectors · score 8/100
+
+  critical 3  high 2  medium 1  low 3  info 0
+  critical ##########
+  high     #######
+  medium   ###
+  low      ##########
+
+  gate: FAIL — 3 critical, 2 high — the gate is set at high and above.
+
+  scan_id: scan-1
+
+────────────────────────────────────────────────────────────────────────
+saferico_triage · what to fix, in order
+────────────────────────────────────────────────────────────────────────
+
+8 distinct causes across 9 findings
+
+1. [CRITICAL ×2] Missing Access Control on Privileged Function (SAFE-0006)
+   at GameToken.sol:23 (mint), GameToken.sol:28 (burnFrom)
+   fix: A state-changing function that should be restricted (mint, withdraw, setOwner, upgrade) has no authorization modifier, letting any address call it and seize control or funds.
+2. [CRITICAL ×1] Unsafe / Unprotected Minting (SAFE-0053)
+   at GameToken.sol:23 (mint)
+   fix: A mint function lacks access control, supply caps, or proper accounting, letting an attacker mint unlimited tokens and dump or drain liquidity (infinite mint).
+3. [HIGH ×1] Burn Authorization / Burn-From Missing Checks (SAFE-0055)
+   at GameToken.sol:28 (burnFrom)
+   fix: A burn or burnFrom function does not verify allowance/ownership, letting an attacker burn other users' tokens, or burns without updating dependent accounting (rewards, shares).
+4. [HIGH ×1] Fee-on-Transfer / Rebasing Token Mis-Accounting (SAFE-0107)
+   at GameToken.sol:1
+   fix: The contract credits the *requested* transferFrom amount rather than the *actual* balance delta received.
+5. [MEDIUM ×1] ERC20 approve() Race Condition (SAFE-0109)
+   at GameToken.sol:1
+   fix: approve() overwrites an existing non-zero allowance directly.
+
+────────────────────────────────────────────────────────────────────────
+saferico_finding · one finding, with its code
+────────────────────────────────────────────────────────────────────────
+
+F1 · CRITICAL · SAFE-0006 · Missing Access Control on Privileged Function
+   at GameToken.sol:23 (mint)
+
+   why: Privileged function mint() is external with no access-control modifier or msg.sender check.
+
+     19 |         totalSupply = supply;
+     20 |         balanceOf[msg.sender] = supply;
+     21 |     }
+     22 | 
+   > 23 |     function mint(address to, uint256 amount) external {
+     24 |         totalSupply += amount;
+     25 |         balanceOf[to] += amount;
+     26 |     }
+     27 | 
+
+   guidance: A state-changing function that should be restricted (mint, withdraw, setOwner, upgrade) has no authorization modifier, letting any address call it and seize control or funds.
+
+────────────────────────────────────────────────────────────────────────
+saferico_verify_fix · the same contract after the fix
+────────────────────────────────────────────────────────────────────────
+
+  verdict: IMPROVED — 6 finding(s) gone, nothing new.
+  before: 3 critical · 2 high · 1 medium · 3 low
+  after:  0 critical · 1 high · 1 medium · 1 low
+
+  fixed 6 · still present 3 · introduced 0
+  still: low      SAFE-0304 Missing Zero-Value Validation on Value-Moving Function (GameToken.sol:41)
+  still: high     SAFE-0107 Fee-on-Transfer / Rebasing Token Mis-Accounting (GameToken.sol:1)
+  still: medium   SAFE-0109 ERC20 approve() Race Condition (GameToken.sol:1)
+
+────────────────────────────────────────────────────────────────────────
+saferico_audit_brief · the handoff to a human audit
+────────────────────────────────────────────────────────────────────────
+  # Security review brief — GameToken
+  
+  Prepared 2026-12-20 with the SaferICO detector engine 2026.12.17 (201 detectors, 203 vulnerability classes), run locally. This document covers an automated scan. It is not an audit.
+  
+  ## Scope scanned
+  
+  - Target: `examples/token`
+  - Solidity files analysed: 1
+  - Lines of Solidity read: 38
+  - Average code score: 8/100
+  - Gate at `high`: **FAIL** — 3 critical, 2 high — the gate is set at high and above.
+  
+  … 59 lines total
+
+  human audit: https://saferico.com

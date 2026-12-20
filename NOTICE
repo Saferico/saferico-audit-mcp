@@ -1,0 +1,10 @@
+saferico-audit-mcp
+Copyright (c) 2026 SaferICO
+
+This package depends on and credits saferico-cli (https://github.com/Saferico/saferico-cli),
+MIT licensed, which provides the SaferICO detector engine, the vulnerability database and the
+scan pipeline used by every tool in this server. The engine bundle itself is published by
+saferico.com and verified against its published SHA-256 before it runs.
+
+The MCP transport, the triage ranking, the fix verification and the audit brief are original
+to this repository.

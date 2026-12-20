@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>one finding, with its code</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: #0d1117; font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .window { background: #161b22; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #1c2129; border-bottom: 1px solid #30363d; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .r { background: #ff5f57 } .y { background: #febc2e } .g { background: #28c840 }
+  .name { margin-left: 8px; color: #8b949e; font-size: 13px; }
+  pre { margin: 0; padding: 20px 22px; color: #e6edf3; white-space: pre; overflow: hidden; }
+  .critical { color: #ff7b72; font-weight: 700 }
+  .high { color: #ffa657; font-weight: 700 }
+  .medium { color: #e3b341 }
+  .low { color: #79c0ff }
+  .ok { color: #3fb950; font-weight: 700 }
+  .link { color: #79c0ff; text-decoration: underline }
+  .tool { color: #d2a8ff }
+  .step { color: #d2a8ff; font-weight: 700 }
+</style></head>
+<body><div class="window">
+  <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="name">claude-code — saferico-audit-mcp (MCP stdio) — one finding, with its code</span></div>
+  <pre>── <span class="tool">saferico_finding</span> · one finding, with its code ───────────────────────
+&nbsp;
+F1 · <span class="critical">CRITICAL</span> · SAFE-0006 · Missing Access Control on Privileged Function
+   at GameToken.sol:23 (mint)
+&nbsp;
+   why: Privileged function mint() is external with no access-control modifier or msg.sender check.
+&nbsp;
+     19 |         totalSupply = supply;
+     20 |         balanceOf[msg.sender] = supply;
+     21 |     }
+     22 | 
+   &gt; 23 |     function mint(address to, uint256 amount) external {
+     24 |         totalSupply += amount;
+     25 |         balanceOf[to] += amount;
+     26 |     }
+     27 | 
+&nbsp;
+   guidance: A state-changing function that should be restricted (mint, withdraw, setOwner, upgrade) has no
+         authorization modifier, letting any address call it and seize control or funds.
+&nbsp;</pre>
+</div></body></html>
