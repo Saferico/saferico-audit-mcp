@@ -109,17 +109,22 @@ const panels = [
   {
     file: "screenshot-scan",
     title: "scan + triage",
-    parts: [find("connected"), find("saferico_scan ·"), find("saferico_triage")],
+    parts: [find("connected"), find("saferico_scan ·"), find("saferico_triage ·")],
   },
   {
     file: "screenshot-finding",
-    title: "one finding, with its code",
-    parts: [find("saferico_finding")],
+    title: "outline, catalogue and one finding",
+    parts: [find("saferico_outline ·"), find("saferico_detectors ·"), find("saferico_finding ·"), find("saferico_detector ·")],
   },
   {
     file: "screenshot-verify",
-    title: "verify the fix",
-    parts: [find("saferico_verify_fix"), find("saferico_audit_brief")],
+    title: "verify the fix + scan only what changed",
+    parts: [find("saferico_verify_fix ·"), find("saferico_scan_diff ·")],
+  },
+  {
+    file: "screenshot-sarif",
+    title: "SARIF + the audit brief",
+    parts: [find("saferico_sarif ·"), find("saferico_audit_brief ·")],
   },
 ];
 

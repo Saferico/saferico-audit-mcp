@@ -1,0 +1,21 @@
+{
+  "note": "Ground truth is the flaw deliberately planted in each contract, labelled by hand BEFORE any scan of this corpus was run. `accept` lists the catalogue classes that would correctly describe that flaw; a case counts as caught when the engine reports any one of them. `clean` cases plant nothing, so every finding on them is a false positive.",
+  "labelled_at": "2026-12-20",
+  "cases": [
+    { "file": "01-reentrancy.sol", "kind": "vulnerable", "planted": "withdraw() sends ether before zeroing the balance", "accept": ["SAFE-0001"] },
+    { "file": "02-txorigin.sol", "kind": "vulnerable", "planted": "authorization checks tx.origin", "accept": ["SAFE-0007"] },
+    { "file": "03-unchecked-call.sol", "kind": "vulnerable", "planted": "low-level call return value ignored, payment marked done", "accept": ["SAFE-0026"] },
+    { "file": "04-delegatecall.sol", "kind": "vulnerable", "planted": "delegatecall to a caller-supplied target with no access control", "accept": ["SAFE-0028"] },
+    { "file": "05-weak-random.sol", "kind": "vulnerable", "planted": "lottery winner from block.prevrandao and block.timestamp", "accept": ["SAFE-0042", "SAFE-0043", "SAFE-0065"] },
+    { "file": "06-unprotected-mint.sol", "kind": "vulnerable", "planted": "mint() with no access control", "accept": ["SAFE-0006", "SAFE-0053"] },
+    { "file": "07-unbounded-loop.sol", "kind": "vulnerable", "planted": "payout loop over a list anyone can grow", "accept": ["SAFE-0038"] },
+    { "file": "08-spot-oracle.sol", "kind": "vulnerable", "planted": "price read from AMM reserves at call time", "accept": ["SAFE-0022", "SAFE-0101"] },
+    { "file": "09-selfdestruct.sol", "kind": "vulnerable", "planted": "selfdestruct reachable by anyone", "accept": ["SAFE-0116"] },
+    { "file": "10-signature-replay.sol", "kind": "vulnerable", "planted": "ecrecover over a hash with no nonce and no chain id", "accept": ["SAFE-0044", "SAFE-0045"] },
+    { "file": "11-division-order.sol", "kind": "vulnerable", "planted": "division before multiplication in the fee", "accept": ["SAFE-0017"] },
+    { "file": "12-pre08-overflow.sol", "kind": "vulnerable", "planted": "pre-0.8 pragma with no SafeMath, balance wraps on underflow", "accept": ["SAFE-0016"] },
+    { "file": "20-clean-erc20.sol", "kind": "clean", "planted": "nothing", "accept": [] },
+    { "file": "21-clean-ownable.sol", "kind": "clean", "planted": "nothing", "accept": [] },
+    { "file": "22-clean-vault.sol", "kind": "clean", "planted": "nothing", "accept": [] }
+  ]
+}

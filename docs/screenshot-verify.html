@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>verify the fix</title>
+<html><head><meta charset="utf-8"><title>verify the fix + scan only what changed</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -21,7 +21,7 @@
 </style></head>
 <body><div class="window">
   <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-    <span class="name">claude-code — saferico-audit-mcp (MCP stdio) — verify the fix</span></div>
+    <span class="name">claude-code — saferico-audit-mcp (MCP stdio) — verify the fix + scan only what changed</span></div>
   <pre>── <span class="tool">saferico_verify_fix</span> · the same contract after the fix ───────────────
 &nbsp;
   verdict: <span class="ok">IMPROVED</span> — 6 finding(s) gone, nothing new.
@@ -34,22 +34,10 @@
   still: medium   SAFE-0109 ERC20 approve() Race Condition (GameToken.sol:1)
 &nbsp;
 &nbsp;
-── <span class="tool">saferico_audit_brief</span> · the handoff to a human audit ─────────────────
-  # Security review brief — GameToken
-  
-  Prepared 2026-12-20 with the SaferICO detector engine 2026.12.17 (201 detectors, 203 vulnerability classes),
-        run locally. This document covers an automated scan. It is not an audit.
-  
-  ## Scope scanned
-  
-  - Target: `examples/token`
-  - Solidity files analysed: 1
-  - Lines of Solidity read: 38
-  - Average code score: 8/100
-  - Gate at `high`: **<span class="critical">FAIL</span>** — 3 critical, 2 high — the gate is set at high and above.
-  
-  … 59 lines total
+── <span class="tool">saferico_scan_diff</span> · only the files that changed ────────────────────
 &nbsp;
-  human audit: <span class="link">https://saferico.com</span>
+  changed: 1 file(s) · {"critical":3,"high":2,"medium":1,"low":3,"info":0}
+  Only these 1 changed file(s) were audited, against an explicit file list. The rest of the repository was not
+        scanned in this run, so a pass here is not a clean repository.
 &nbsp;</pre>
 </div></body></html>

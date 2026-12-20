@@ -1,21 +1,55 @@
+[saferico-audit-mcp] ready — 16 tools, engine runs locally, nothing is uploaded
 
 ────────────────────────────────────────────────────────────────────────
-connected · saferico-audit-mcp 0.1.0 · protocol 2025-06-18
+connected · saferico-audit-mcp 0.3.0 · protocol 2025-06-18
 ────────────────────────────────────────────────────────────────────────
 
-tools the agent sees (8):
+tools the agent sees (16):
   saferico_scan
   saferico_scan_source
+  saferico_scan_address
+  saferico_outline
   saferico_triage
   saferico_finding
   saferico_findings
+  saferico_dismiss
   saferico_verify_fix
+  saferico_export
   saferico_audit_brief
   saferico_engine_info
+  saferico_detectors
+  saferico_detector
+  saferico_scan_diff
+  saferico_sarif
+
+────────────────────────────────────────────────────────────────────────
+saferico_outline · the attack surface, before any finding
+────────────────────────────────────────────────────────────────────────
+
+1 contract(s) · 6 function(s) · 5 entry point(s) · 5 callable by anyone
+
+  GameToken.mint  GameToken.sol:23  [callable-by-anyone, privileged-name-unguarded]
+  GameToken.burnFrom  GameToken.sol:28  [callable-by-anyone, privileged-name-unguarded]
+  GameToken.transfer  GameToken.sol:33  [callable-by-anyone]
+  GameToken.approve  GameToken.sol:39  [callable-by-anyone]
+
+────────────────────────────────────────────────────────────────────────
+saferico_detectors · what the engine can see
+────────────────────────────────────────────────────────────────────────
+
+11 classes match "reentrancy" of 203 in the catalogue
+
+  CRITICAL SAFE-0001  Classic Single-Function Reentrancy  (Reentrancy · SWC-107)
+           An external call is made before the contract updates its own state. A malicious recipient contract re-enters the same fu…
+  CRITICAL SAFE-0002  Cross-Function Reentrancy  (Reentrancy · SWC-107)
+           State shared across multiple functions is left inconsistent during an external call. The attacker re-enters through a DI…
+  HIGH     SAFE-0003  Read-Only Reentrancy  (Reentrancy · SWC-107)
+           A view function returns state that is temporarily inconsistent during an external call in another contract. Third-party …
 
 ────────────────────────────────────────────────────────────────────────
 saferico_scan · examples/token
 ────────────────────────────────────────────────────────────────────────
+[saferico-audit-mcp] engine 2026.12.17 (2026-12-17)
 
 1 file(s) · engine 2026.12.17 · 201 detectors · score 8/100
 
@@ -73,8 +107,25 @@ F1 · CRITICAL · SAFE-0006 · Missing Access Control on Privileged Function
    guidance: A state-changing function that should be restricted (mint, withdraw, setOwner, upgrade) has no authorization modifier, letting any address call it and seize control or funds.
 
 ────────────────────────────────────────────────────────────────────────
+saferico_detector · one class in full
+────────────────────────────────────────────────────────────────────────
+
+SAFE-0006 · Missing Access Control on Privileged Function · critical · Access Control · SWC-105 · CWE-284
+
+  A state-changing function that should be restricted (mint, withdraw, setOwner, upgrade) has no authorization modifier, letting any address call it and seize control or funds.
+
+  fix, as code:
+    function setOwner(address newOwner) external onlyOwner {
+        require(newOwner != address(0), "zero");
+        owner = newOwner;
+    }
+
+  fired 2x in scan-1: GameToken.sol:23, GameToken.sol:28
+
+────────────────────────────────────────────────────────────────────────
 saferico_verify_fix · the same contract after the fix
 ────────────────────────────────────────────────────────────────────────
+[saferico-audit-mcp] engine 2026.12.17 (2026-12-17)
 
   verdict: IMPROVED — 6 finding(s) gone, nothing new.
   before: 3 critical · 2 high · 1 medium · 3 low
@@ -86,9 +137,23 @@ saferico_verify_fix · the same contract after the fix
   still: medium   SAFE-0109 ERC20 approve() Race Condition (GameToken.sol:1)
 
 ────────────────────────────────────────────────────────────────────────
+saferico_scan_diff · only the files that changed
+────────────────────────────────────────────────────────────────────────
+
+  changed: 1 file(s) · {"critical":3,"high":2,"medium":1,"low":3,"info":0}
+  Only these 1 changed file(s) were audited, against an explicit file list. The rest of the repository was not scanned in this run, so a pass here is not a clean repository.
+
+────────────────────────────────────────────────────────────────────────
+saferico_sarif · for GitHub code scanning
+────────────────────────────────────────────────────────────────────────
+
+  SARIF 2.1.0 · 8 rules · 9 results
+  first result: SAFE-0006 error at examples/token/GameToken.sol:23
+
+────────────────────────────────────────────────────────────────────────
 saferico_audit_brief · the handoff to a human audit
 ────────────────────────────────────────────────────────────────────────
-  # Security review brief — GameToken
+  # Security review brief: GameToken
   
   Prepared 2026-12-20 with the SaferICO detector engine 2026.12.17 (201 detectors, 203 vulnerability classes), run locally. This document covers an automated scan. It is not an audit.
   

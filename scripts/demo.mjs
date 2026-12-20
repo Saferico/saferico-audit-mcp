@@ -75,6 +75,21 @@ try {
   const tools = (await send("tools/list", {})).tools;
   console.log(`\ntools the agent sees (${tools.length}):\n  ${tools.map((t) => t.name).join("\n  ")}`);
 
+  console.log(rule("saferico_outline · the attack surface, before any finding"));
+  const outline = await call("saferico_outline", { path: target });
+  console.log(`\n${outline.stats.contracts} contract(s) · ${outline.stats.functions} function(s) · ${outline.stats.entry_points} entry point(s) · ${outline.stats.callable_by_anyone} callable by anyone\n`);
+  for (const l of outline.look_first.slice(0, 4)) {
+    console.log(`  ${l.contract}.${l.function}  ${l.location}  [${l.flags.join(", ")}]`);
+  }
+
+  console.log(rule("saferico_detectors · what the engine can see"));
+  const catalogue = await call("saferico_detectors", { query: "reentrancy", limit: 3 });
+  console.log(`\n${catalogue.total_matching} classes match "reentrancy" of ${catalogue.classes} in the catalogue\n`);
+  for (const row of catalogue.rows) {
+    console.log(`  ${String(row.severity).toUpperCase().padEnd(8)} ${row.id}  ${row.title}  (${row.category}${row.swc ? ` · ${row.swc}` : ""})`);
+    console.log(`           ${row.explanation.slice(0, 120)}…`);
+  }
+
   console.log(rule(`saferico_scan · ${path.relative(root, target)}`));
   const scan = await call("saferico_scan", { path: target, failOn: "high" });
   console.log(
@@ -102,6 +117,13 @@ try {
   console.log(`\n${one.code.text.split("\n").map((l) => "   " + l).join("\n")}`);
   console.log(`\n   guidance: ${String(one.detector_guidance).slice(0, 200)}`);
 
+  console.log(rule("saferico_detector · one class in full"));
+  const card = await call("saferico_detector", { detector_id: one.detector, scan_id: scan.scan_id });
+  console.log(`\n${card.id} · ${card.title} · ${card.severity} · ${card.category} · ${card.swc} · ${card.cwe}`);
+  console.log(`\n  ${card.explanation}`);
+  console.log(`\n  fix, as code:\n${card.fix.split("\n").map((l) => "    " + l).join("\n")}`);
+  console.log(`\n  fired ${card.fired.count}x in ${card.fired.scan_id}: ${card.fired.at.map((a) => a.location).join(", ")}`);
+
   console.log(rule("saferico_verify_fix · the same contract after the fix"));
   const diff = await call("saferico_verify_fix", { baseline_scan_id: scan.scan_id, path: fixed });
   console.log(`\n  verdict: ${diff.verdict.toUpperCase()} — ${diff.reason}`);
@@ -111,6 +133,17 @@ try {
   );
   console.log(`\n  fixed ${diff.fixed_total} · still present ${diff.still_present_total} · introduced ${diff.introduced_total}`);
   for (const f of diff.still_present.slice(0, 4)) console.log(`  still: ${f.severity.padEnd(8)} ${f.detector} ${f.title} (${f.location})`);
+
+  console.log(rule("saferico_scan_diff · only the files that changed"));
+  const diffScan = await call("saferico_scan_diff", { path: root, files: ["examples/token/GameToken.sol"], failOn: "high" });
+  console.log(`\n  changed: ${diffScan.changed_files} file(s) · ${JSON.stringify(diffScan.counts)}`);
+  console.log(`  ${diffScan.covers}`);
+
+  console.log(rule("saferico_sarif · for GitHub code scanning"));
+  const sarif = await call("saferico_sarif", { scan_id: scan.scan_id });
+  console.log(`\n  SARIF ${sarif.version} · ${sarif.rules} rules · ${sarif.results} results`);
+  const firstResult = sarif.sarif.runs[0].results[0];
+  console.log(`  first result: ${firstResult.ruleId} ${firstResult.level} at ${firstResult.locations[0].physicalLocation.artifactLocation.uri}:${firstResult.locations[0].physicalLocation.region.startLine}`);
 
   console.log(rule("saferico_audit_brief · the handoff to a human audit"));
   const brief = await call("saferico_audit_brief", { scan_id: scan.scan_id, project: "GameToken" });

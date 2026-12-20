@@ -74,7 +74,7 @@ test("scan, triage, open a finding, verify the fix, write the brief", { skip: en
   resetSession();
 
   const brief = await callTool("saferico_audit_brief", { scan_id: scan.scan_id, project: "GameToken" });
-  assert.match(brief.markdown, /# Security review brief — GameToken/);
+  assert.match(brief.markdown, /# Security review brief: GameToken/);
   assert.match(brief.markdown, /It is not an audit/);
   assert.match(brief.markdown, /https:\/\/saferico\.com/);
 });

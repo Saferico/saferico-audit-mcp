@@ -20,7 +20,7 @@ const argv = process.argv.slice(2);
 
 /* Subcommands run the same tools from a terminal or a CI job, then exit with
    the gate's verdict. They write to stdout freely: no protocol is running. */
-if (argv[0] === "scan" || argv[0] === "outline") {
+if (["scan", "diff", "brief", "outline", "detectors"].includes(argv[0])) {
   const { runCli } = await import("../lib/cli.mjs");
   try {
     process.exitCode = await runCli(argv[0], argv.slice(1));

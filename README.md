@@ -56,7 +56,7 @@ Then ask your agent, in plain language:
 
 Requirements: Node 18 or newer. The first scan downloads the detector engine from [saferico.com](https://saferico.com) once, verifies it against a published SHA-256, and keeps it for the rest of the process.
 
-## The twelve tools
+## The sixteen tools
 
 | Tool | The question it answers |
 | --- | --- |
@@ -71,7 +71,13 @@ Requirements: Node 18 or newer. The first scan downloads the detector engine fro
 | `saferico_verify_fix` | Did my edit work? Re-scans with the baseline's own engine version and options and answers: fixed, still present, introduced, and *suppressed rather than fixed*. |
 | `saferico_export` | SARIF 2.1.0 for GitHub code scanning, a full Markdown findings report with code, or JSON. |
 | `saferico_audit_brief` | Write the handoff. A markdown brief for a human reviewer, with what the team suppressed and the limits of the automated pass stated in it. |
+| `saferico_detectors` | Browse the catalogue: 203 vulnerability classes with severity, category, SWC and CWE, a plain explanation, a fix written as code and a PoC sketch. |
+| `saferico_detector` | One class in full, and how often it fired in a scan. |
+| `saferico_scan_diff` | Audit only the files that changed: the working tree against HEAD, the index, or everything since a ref. Always says what it did not scan. |
+| `saferico_sarif` | The SARIF 2.1.0 document for a scan, as an object, with a fingerprint per finding so code scanning tracks it across edits. |
 | `saferico_engine_info` | Which engine versions exist, so a scan can be pinned and reproduced. |
+
+Every tool, its inputs and a worked example: [docs/TOOLS.md](docs/TOOLS.md).
 
 It also ships three MCP **prompts**, which most clients show as slash commands: `saferico-audit-loop` (scan, fix, verify, brief), `saferico-pre-deploy` (a go / no-go before deployment) and `saferico-review-deployed` (explain a deployed contract's risks to a token holder).
 
@@ -81,9 +87,23 @@ A raw scan is sorted worst first, which is right for reading and wrong for fixin
 
 And a scan cannot tell you whether your edit helped. Line numbers move the moment you add a modifier, so a naive diff reports five fixes and five new findings for the same file. `saferico_verify_fix` matches on detector, file and function instead of line, and answers with three lists: what is gone, what is still there, and what the edit introduced.
 
-![One finding, with the code that triggered it](docs/screenshot-finding.png)
+### Every finding explains itself
 
-![Verifying the fix against the baseline scan](docs/screenshot-verify.png)
+![The attack surface, the catalogue, and one finding with its code](docs/screenshot-finding.png)
+
+A finding is not a line number. It carries what the class is, why it fired here, a code example of the fix, a proof-of-concept sketch, the SWC and CWE identifiers, the enclosing function's access, and the exact code it landed on, read from the snapshot taken at scan time. `saferico_detectors` browses the same catalogue before anything is wrong, which is how you find out what the engine can and cannot see.
+
+### Every finding says how sure it is, in the only sense that is honest
+
+Each finding carries `confidence: located` (the detector named a function or a line, so there is a specific place to read) or `file-level` (it matched the file as a whole, so the pattern is somewhere in it and a reader has to find it).
+
+That is a localisation grade, not a probability. The engine does not publish one and this server will not invent one. It matters: most of the false positives on careful code are `file-level`.
+
+![Verifying the fix, and scanning only what changed](docs/screenshot-verify.png)
+
+### Diff-aware scanning
+
+`saferico_scan_diff` asks git what changed and audits only those files. Its result always carries the scope it diffed and a sentence about what it did not look at, so a pass on a diff is never mistaken for a clean repository.
 
 ## How it compares
 
@@ -147,6 +167,16 @@ Or a `.saferico-ignore.json` in the scanned folder or any parent up to the repos
 
 An entry without a reason, or one that names no detector, file or function, is refused with a warning. And `saferico_verify_fix` reports a finding that disappeared behind a new comment as *suppressed, not fixed*, so an agent cannot pass the gate by commenting the bug away.
 
+## The benchmark, including the misses
+
+[`bench/RESULTS.md`](bench/RESULTS.md) runs the engine over 15 contracts whose flaws were labelled by hand before the corpus was scanned: 12 with one flaw each, 3 with nothing wrong.
+
+- **Flaws caught: 10 of 12** (83%)
+- **Findings on the three clean contracts: 13** across 3 files
+- Findings in total: 56, of which 44 are beyond the planted flaw
+
+The two misses are named in the report, with what the engine reported instead. So is every finding on the clean code, because that is the triage work a person actually does. The labels are ours, not an independent dataset, and the report says that too. Reproduce with `npm run bench`.
+
 ## What the free scan does, and what it does not
 
 This is an automated detector pass. It is genuinely useful, and it is not an audit. Both halves of that sentence are load-bearing, so the tool says so in its own output, not only here.
@@ -181,13 +211,22 @@ This server does not re-implement a single detector. The engine, the detector da
 
 `saferico-cli` also ships its own local MCP server (`npx saferico mcp`) with `scan_path`, `scan_source` and `engine_info`. If a single scan from an agent is all you need, use that one. This server exists for everything around the scan: the code map, deployed contracts, triage, one finding with its code, verifying a fix, false positives, SARIF and CI, and the audit brief.
 
+## Docs
+
+- [docs/TOOLS.md](docs/TOOLS.md): every tool, its inputs, a worked example.
+- [docs/CI.md](docs/CI.md): the GitHub Action, the CLI commands, exit codes, and how to turn the gate on in a repository that already has findings.
+- [bench/RESULTS.md](bench/RESULTS.md): what it catches, what it misses, what it says about clean code.
+
 ## Development
 
 ```bash
 npm install
-npm test              # 86 tests; the loop runs against a stand-in engine, the integration test needs network once
+npm test              # 104 tests; the loop runs against a stand-in engine, the integration test needs network once
+npm run bench         # the benchmark corpus, rewrites bench/RESULTS.md
 node scripts/demo.mjs # a full session against examples/token, printed as text
 node scripts/demo.mjs examples/vault   # a bigger sample: two contracts, 31 findings
+node bin/server.mjs detectors reentrancy       # the catalogue, from a terminal
+node bin/server.mjs diff --base origin/main    # the same diff scan, in CI
 ```
 
 Regenerating the screenshots:
@@ -195,11 +234,11 @@ Regenerating the screenshots:
 ```bash
 node scripts/demo.mjs > docs/demo-output.txt
 node scripts/render-screenshots.mjs
-google-chrome --headless --hide-scrollbars --window-size=1240,1332 \
+google-chrome --headless --hide-scrollbars --window-size=1240,1520 \
   --screenshot=docs/screenshot-scan.png docs/screenshot-scan.html
 ```
 
-`examples/token` and `examples/vault` are deliberately vulnerable. They exist so the tests and the screenshots run against something real. Do not deploy them.
+`examples/token`, `examples/vault` and `bench/contracts` are deliberately vulnerable. They exist so the tests, the demo and the benchmark run against something real. Do not deploy them.
 
 ## License
 

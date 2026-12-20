@@ -22,6 +22,12 @@ inputs:
   upload-sarif:
     description: Upload the SARIF to GitHub code scanning (needs security-events write permission).
     default: "true"
+  diff:
+    description: Scan only the .sol files that changed instead of the whole path. "true" on a pull request.
+    default: "false"
+  base-ref:
+    description: With diff, the ref to compare against. Defaults to the pull request base, or the previous commit on a push.
+    default: ""
 runs:
   using: composite
   steps:
@@ -41,11 +47,28 @@ runs:
         IN_EXCLUDE: ${{ inputs.exclude }}
         IN_SLITHER: ${{ inputs.slither }}
         IN_SARIF: ${{ inputs.sarif }}
+        IN_DIFF: ${{ inputs.diff }}
+        IN_BASE: ${{ inputs.base-ref }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        BEFORE_SHA: ${{ github.event.before }}
       run: |
         set +e
-        args=(scan "$IN_PATH" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF" --markdown saferico-report.md --slither "$IN_SLITHER")
-        if [ -n "$IN_EXCLUDE" ]; then args+=(--exclude "$IN_EXCLUDE"); fi
-        node "${{ github.action_path }}/bin/server.mjs" "${args[@]}"
+        # A pull request compares against its base commit, a push against the
+        # commit before it. Both are what the change actually is.
+        BASE="$IN_BASE"
+        if [ -z "$BASE" ]; then
+          if [ -n "$PR_BASE" ]; then BASE="$PR_BASE"; elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then BASE="$BEFORE_SHA"; fi
+        fi
+
+        if [ "$IN_DIFF" = "true" ] && [ -n "$BASE" ]; then
+          git fetch --no-tags --depth=1 origin "$BASE" >/dev/null 2>&1
+          args=(diff --path "$IN_PATH" --base "$BASE" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF")
+          node "${{ github.action_path }}/bin/server.mjs" "${args[@]}"
+        else
+          args=(scan "$IN_PATH" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF" --markdown saferico-report.md --slither "$IN_SLITHER")
+          if [ -n "$IN_EXCLUDE" ]; then args+=(--exclude "$IN_EXCLUDE"); fi
+          node "${{ github.action_path }}/bin/server.mjs" "${args[@]}"
+        fi
         code=$?
         if [ -f saferico-report.md ]; then cat saferico-report.md >> "$GITHUB_STEP_SUMMARY"; fi
         echo "exit=$code" >> "$GITHUB_OUTPUT"

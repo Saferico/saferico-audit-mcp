@@ -25,7 +25,7 @@ const entry = {
 
 test("states the scope, the counts and the engine it ran", () => {
   const md = renderBrief(entry, { project: "GameToken" });
-  assert.match(md, /^# Security review brief — GameToken/m);
+  assert.match(md, /^# Security review brief: GameToken/m);
   assert.match(md, /Solidity files analysed: 2/);
   assert.match(md, /Lines of Solidity read: 100/);
   assert.match(md, /engine 2026\.12\.17/);

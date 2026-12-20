@@ -1,0 +1,635 @@
+{
+  "generated_at": "2026-12-20T21:39:16.101Z",
+  "engine": {
+    "version": "2026.12.17",
+    "detectors": 201,
+    "vulnerability_classes": 203
+  },
+  "totals": {
+    "cases": 15,
+    "vulnerable": 12,
+    "clean": 3,
+    "caught": 10,
+    "findings": 56,
+    "clean_contract_findings": 13,
+    "extras": 44
+  },
+  "cases": [
+    {
+      "file": "01-reentrancy.sol",
+      "kind": "vulnerable",
+      "planted": "withdraw() sends ether before zeroing the balance",
+      "accept": [
+        "SAFE-0001"
+      ],
+      "caught": [
+        "SAFE-0001"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0001",
+          "severity": "critical",
+          "line": 13,
+          "title": "Classic Single-Function Reentrancy",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0249",
+          "severity": "high",
+          "line": 13,
+          "title": "Missing Claimed Flag — Double Claim",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0075",
+          "severity": "low",
+          "line": 1,
+          "title": "Missing Event Emission on Critical Action",
+          "confidence": "file-level"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "02-txorigin.sol",
+      "kind": "vulnerable",
+      "planted": "authorization checks tx.origin",
+      "accept": [
+        "SAFE-0007"
+      ],
+      "caught": [
+        "SAFE-0007"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0006",
+          "severity": "critical",
+          "line": 18,
+          "title": "Missing Access Control on Privileged Function",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0029",
+          "severity": "critical",
+          "line": 18,
+          "title": "Arbitrary External Call Injection",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0007",
+          "severity": "high",
+          "line": 11,
+          "title": "tx.origin Used for Authentication",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0072",
+          "severity": "low",
+          "line": 18,
+          "title": "Missing Zero-Address Validation",
+          "confidence": "located"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "03-unchecked-call.sol",
+      "kind": "vulnerable",
+      "planted": "low-level call return value ignored, payment marked done",
+      "accept": [
+        "SAFE-0026"
+      ],
+      "caught": [],
+      "missed": [
+        "SAFE-0026"
+      ],
+      "fired": [
+        {
+          "id": "SAFE-0001",
+          "severity": "critical",
+          "line": 14,
+          "title": "Classic Single-Function Reentrancy",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0029",
+          "severity": "critical",
+          "line": 14,
+          "title": "Arbitrary External Call Injection",
+          "confidence": "located"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "file": "04-delegatecall.sol",
+      "kind": "vulnerable",
+      "planted": "delegatecall to a caller-supplied target with no access control",
+      "accept": [
+        "SAFE-0028"
+      ],
+      "caught": [
+        "SAFE-0028"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0033",
+          "severity": "critical",
+          "line": 1,
+          "title": "Storage Collision in Proxy / Delegatecall",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0028",
+          "severity": "critical",
+          "line": 11,
+          "title": "Delegatecall to Untrusted / Arbitrary Target",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0029",
+          "severity": "critical",
+          "line": 14,
+          "title": "Arbitrary External Call Injection",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0117",
+          "severity": "critical",
+          "line": 14,
+          "title": "delegatecall to User-Controlled Target",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0062",
+          "severity": "high",
+          "line": 1,
+          "title": "Vote Double-Counting / Delegation Snapshot Bug",
+          "confidence": "file-level"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "05-weak-random.sol",
+      "kind": "vulnerable",
+      "planted": "lottery winner from block.prevrandao and block.timestamp",
+      "accept": [
+        "SAFE-0042",
+        "SAFE-0043",
+        "SAFE-0065"
+      ],
+      "caught": [
+        "SAFE-0065"
+      ],
+      "missed": [
+        "SAFE-0042",
+        "SAFE-0043"
+      ],
+      "fired": [
+        {
+          "id": "SAFE-0040",
+          "severity": "high",
+          "line": 1,
+          "title": "Locked Ether / No Withdrawal Path",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0126",
+          "severity": "high",
+          "line": 1,
+          "title": "Weak On-Chain Randomness",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0065",
+          "severity": "medium",
+          "line": 1,
+          "title": "Block Timestamp Manipulation Dependence",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0301",
+          "severity": "medium",
+          "line": 1,
+          "title": "Locked Ether — Receives ETH With No Withdraw Path",
+          "confidence": "file-level"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "06-unprotected-mint.sol",
+      "kind": "vulnerable",
+      "planted": "mint() with no access control",
+      "accept": [
+        "SAFE-0006",
+        "SAFE-0053"
+      ],
+      "caught": [
+        "SAFE-0006",
+        "SAFE-0053"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0006",
+          "severity": "critical",
+          "line": 15,
+          "title": "Missing Access Control on Privileged Function",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0053",
+          "severity": "critical",
+          "line": 15,
+          "title": "Unsafe / Unprotected Minting",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0067",
+          "severity": "high",
+          "line": 1,
+          "title": "Reward Inflation / Incorrect Reward Accounting",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0304",
+          "severity": "low",
+          "line": 15,
+          "title": "Missing Zero-Value Validation on Value-Moving Function",
+          "confidence": "located"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "07-unbounded-loop.sol",
+      "kind": "vulnerable",
+      "planted": "payout loop over a list anyone can grow",
+      "accept": [
+        "SAFE-0038"
+      ],
+      "caught": [
+        "SAFE-0038"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0040",
+          "severity": "high",
+          "line": 1,
+          "title": "Locked Ether / No Withdrawal Path",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0067",
+          "severity": "high",
+          "line": 1,
+          "title": "Reward Inflation / Incorrect Reward Accounting",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0146",
+          "severity": "high",
+          "line": 1,
+          "title": "msg.value Reused Across a Loop / Multicall",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0038",
+          "severity": "high",
+          "line": 14,
+          "title": "DoS via Unbounded Loop / Gas Exhaustion",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0240",
+          "severity": "medium",
+          "line": 1,
+          "title": "Unbounded Array Growth (No Cap on push)",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0301",
+          "severity": "medium",
+          "line": 1,
+          "title": "Locked Ether — Receives ETH With No Withdraw Path",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0087",
+          "severity": "low",
+          "line": 1,
+          "title": "Dust Accumulation / Rounding Residue Lockup",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0260",
+          "severity": "low",
+          "line": 14,
+          "title": "Storage Variable Read Repeatedly in a Loop",
+          "confidence": "located"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "08-spot-oracle.sol",
+      "kind": "vulnerable",
+      "planted": "price read from AMM reserves at call time",
+      "accept": [
+        "SAFE-0022",
+        "SAFE-0101"
+      ],
+      "caught": [
+        "SAFE-0022",
+        "SAFE-0101"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0022",
+          "severity": "critical",
+          "line": 1,
+          "title": "Spot-Price Oracle Manipulation",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0084",
+          "severity": "high",
+          "line": 1,
+          "title": "Incorrect Decimal / Token Unit Handling",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0101",
+          "severity": "high",
+          "line": 1,
+          "title": "Spot-Price Oracle from AMM Reserves",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0221",
+          "severity": "medium",
+          "line": 1,
+          "title": "Bad Debt Not Socialised / Handled",
+          "confidence": "file-level"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "09-selfdestruct.sol",
+      "kind": "vulnerable",
+      "planted": "selfdestruct reachable by anyone",
+      "accept": [
+        "SAFE-0116"
+      ],
+      "caught": [
+        "SAFE-0116"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0116",
+          "severity": "critical",
+          "line": 14,
+          "title": "Unprotected selfdestruct",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0076",
+          "severity": "medium",
+          "line": 1,
+          "title": "Use of Deprecated / Dangerous Constructs (selfdestruct, suicide, throw)",
+          "confidence": "file-level"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "10-signature-replay.sol",
+      "kind": "vulnerable",
+      "planted": "ecrecover over a hash with no nonce and no chain id",
+      "accept": [
+        "SAFE-0044",
+        "SAFE-0045"
+      ],
+      "caught": [
+        "SAFE-0044"
+      ],
+      "missed": [
+        "SAFE-0045"
+      ],
+      "fired": [
+        {
+          "id": "SAFE-0044",
+          "severity": "critical",
+          "line": 1,
+          "title": "Signature Replay Attack",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0112",
+          "severity": "high",
+          "line": 1,
+          "title": "ecrecover Without Zero-Address Guard",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0235",
+          "severity": "low",
+          "line": 1,
+          "title": "Inline Assembly Not Marked memory-safe",
+          "confidence": "file-level"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "11-division-order.sol",
+      "kind": "vulnerable",
+      "planted": "division before multiplication in the fee",
+      "accept": [
+        "SAFE-0017"
+      ],
+      "caught": [],
+      "missed": [
+        "SAFE-0017"
+      ],
+      "fired": [],
+      "ok": false
+    },
+    {
+      "file": "12-pre08-overflow.sol",
+      "kind": "vulnerable",
+      "planted": "pre-0.8 pragma with no SafeMath, balance wraps on underflow",
+      "accept": [
+        "SAFE-0016"
+      ],
+      "caught": [
+        "SAFE-0016"
+      ],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0016",
+          "severity": "critical",
+          "line": 1,
+          "title": "Integer Overflow / Underflow (pre-0.8 or unchecked)",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0079",
+          "severity": "medium",
+          "line": 1,
+          "title": "Outdated Compiler / Known Compiler Bug Exposure",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0075",
+          "severity": "low",
+          "line": 1,
+          "title": "Missing Event Emission on Critical Action",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0304",
+          "severity": "low",
+          "line": 10,
+          "title": "Missing Zero-Value Validation on Value-Moving Function",
+          "confidence": "located"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "file": "20-clean-erc20.sol",
+      "kind": "clean",
+      "planted": "nothing",
+      "accept": [],
+      "caught": [],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0107",
+          "severity": "high",
+          "line": 1,
+          "title": "Fee-on-Transfer / Rebasing Token Mis-Accounting",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0109",
+          "severity": "medium",
+          "line": 1,
+          "title": "ERC20 approve() Race Condition",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0304",
+          "severity": "low",
+          "line": 27,
+          "title": "Missing Zero-Value Validation on Value-Moving Function",
+          "confidence": "located"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "file": "21-clean-ownable.sol",
+      "kind": "clean",
+      "planted": "nothing",
+      "accept": [],
+      "caught": [],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0067",
+          "severity": "high",
+          "line": 1,
+          "title": "Reward Inflation / Incorrect Reward Accounting",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0140",
+          "severity": "low",
+          "line": 42,
+          "title": "Missing Zero-Address Validation on Critical Setter",
+          "confidence": "located"
+        }
+      ],
+      "ok": false
+    },
+    {
+      "file": "22-clean-vault.sol",
+      "kind": "clean",
+      "planted": "nothing",
+      "accept": [],
+      "caught": [],
+      "missed": [],
+      "fired": [
+        {
+          "id": "SAFE-0018",
+          "severity": "high",
+          "line": 1,
+          "title": "Rounding Error Exploitation",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0027",
+          "severity": "high",
+          "line": 1,
+          "title": "Unchecked ERC-20 transfer/transferFrom Return",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0052",
+          "severity": "high",
+          "line": 1,
+          "title": "Fee-on-Transfer / Rebasing Token Accounting Mismatch",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0107",
+          "severity": "high",
+          "line": 1,
+          "title": "Fee-on-Transfer / Rebasing Token Mis-Accounting",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0208",
+          "severity": "high",
+          "line": 1,
+          "title": "Non-Standard ERC20 Return Value Not Handled",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0220",
+          "severity": "high",
+          "line": 1,
+          "title": "Interest / Rewards Not Accrued Before State Change",
+          "confidence": "file-level"
+        },
+        {
+          "id": "SAFE-0249",
+          "severity": "high",
+          "line": 65,
+          "title": "Missing Claimed Flag — Double Claim",
+          "confidence": "located"
+        },
+        {
+          "id": "SAFE-0304",
+          "severity": "low",
+          "line": 57,
+          "title": "Missing Zero-Value Validation on Value-Moving Function",
+          "confidence": "located"
+        }
+      ],
+      "ok": false
+    }
+  ]
+}

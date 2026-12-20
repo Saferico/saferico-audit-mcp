@@ -33,7 +33,7 @@ test("ping is answered", async () => {
 test("tools/list publishes every tool with a schema and a description", async () => {
   const res = await handleMessage(req(3, "tools/list"));
   const tools = res.result.tools;
-  assert.equal(tools.length, 12);
+  assert.equal(tools.length, 16);
   /* Two tools change something: dismiss records a decision in the session,
      export may write a file. Every other tool must say it changes nothing,
      and none of them may claim to be destructive. */
@@ -46,7 +46,7 @@ test("tools/list publishes every tool with a schema and a description", async ()
     assert.equal(t.annotations.destructiveHint, false, `${t.name} must not be destructive`);
   }
   const names = tools.map((t) => t.name);
-  for (const expected of ["saferico_scan", "saferico_scan_source", "saferico_scan_address", "saferico_outline", "saferico_triage", "saferico_finding", "saferico_findings", "saferico_dismiss", "saferico_verify_fix", "saferico_export", "saferico_audit_brief", "saferico_engine_info"]) {
+  for (const expected of ["saferico_scan", "saferico_scan_source", "saferico_scan_address", "saferico_outline", "saferico_triage", "saferico_finding", "saferico_findings", "saferico_dismiss", "saferico_verify_fix", "saferico_export", "saferico_audit_brief", "saferico_engine_info", "saferico_detectors", "saferico_detector", "saferico_scan_diff", "saferico_sarif"]) {
     assert.ok(names.includes(expected), `missing ${expected}`);
   }
 });
