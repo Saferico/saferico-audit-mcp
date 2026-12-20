@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { loadEngine } from "saferico";
 import { callTool } from "../lib/tools.mjs";
 import { reset } from "../lib/store.mjs";
+import { resetSession } from "../lib/tools.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const before = path.join(root, "examples", "token");
@@ -33,6 +34,7 @@ try {
 
 test("scan, triage, open a finding, verify the fix, write the brief", { skip: engineReady ? false : `engine unavailable: ${why}` }, async () => {
   reset();
+  resetSession();
 
   const scan = await callTool("saferico_scan", { path: before, failOn: "high" });
   assert.equal(scan.files_analysed, 1);
@@ -60,6 +62,16 @@ test("scan, triage, open a finding, verify the fix, write the brief", { skip: en
   assert.equal(diff.introduced_total, 0);
   assert.ok(diff.fixed_total >= 5, `expected the fix to remove findings, removed ${diff.fixed_total}`);
   assert.ok(diff.score.after > diff.score.before);
+
+  const sarif = JSON.parse((await callTool("saferico_export", { scan_id: scan.scan_id, format: "sarif" })).content);
+  assert.equal(sarif.runs[0].results.length, scan.total_findings);
+
+  const outline = await callTool("saferico_outline", { scan_id: scan.scan_id });
+  assert.ok(outline.look_first.some((s) => s.function === "mint"));
+
+  const dismissed = await callTool("saferico_dismiss", { scan_id: scan.scan_id, findings: ["F1"], reason: "integration test: dismissal is recorded" });
+  assert.ok(dismissed.suppressed_findings >= 1);
+  resetSession();
 
   const brief = await callTool("saferico_audit_brief", { scan_id: scan.scan_id, project: "GameToken" });
   assert.match(brief.markdown, /# Security review brief — GameToken/);

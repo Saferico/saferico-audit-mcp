@@ -23,3 +23,5 @@ jobs:
       # this job does not go red because saferico.com rate-limited a runner.
       - name: Tool schemas an agent will see
         run: node bin/server.mjs --print-tools > /dev/null
+      - name: CLI works offline (outline needs no engine)
+        run: node bin/server.mjs outline examples/vault | grep -q "Vault.sweep"

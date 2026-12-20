@@ -1,0 +1,66 @@
+name: SaferICO audit
+description: Free Solidity security scan with the SaferICO detector engine. Fails the job on the gate and uploads SARIF to GitHub code scanning.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Directory or .sol file to scan.
+    default: "."
+  fail-on:
+    description: Worst severity still allowed to pass (critical, high, medium, low, info, none).
+    default: high
+  exclude:
+    description: Comma-separated paths or globs to skip, e.g. "test/**,script/**".
+    default: ""
+  slither:
+    description: Run Slither as a second engine (off, on, require). It is installed on the runner when needed.
+    default: "off"
+  sarif:
+    description: Where to write the SARIF file.
+    default: saferico.sarif
+  upload-sarif:
+    description: Upload the SARIF to GitHub code scanning (needs security-events write permission).
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    - name: Install saferico-audit-mcp
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --no-audit --no-fund
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        IN_PATH: ${{ inputs.path }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_EXCLUDE: ${{ inputs.exclude }}
+        IN_SLITHER: ${{ inputs.slither }}
+        IN_SARIF: ${{ inputs.sarif }}
+      run: |
+        set +e
+        args=(scan "$IN_PATH" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF" --markdown saferico-report.md --slither "$IN_SLITHER")
+        if [ -n "$IN_EXCLUDE" ]; then args+=(--exclude "$IN_EXCLUDE"); fi
+        node "${{ github.action_path }}/bin/server.mjs" "${args[@]}"
+        code=$?
+        if [ -f saferico-report.md ]; then cat saferico-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+        echo "exit=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+    - name: Upload SARIF
+      if: ${{ inputs.upload-sarif == 'true' && hashFiles(inputs.sarif) != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif }}
+        category: saferico
+    - name: Gate
+      shell: bash
+      run: |
+        code="${{ steps.scan.outputs.exit }}"
+        if [ "$code" != "0" ]; then
+          if [ "$code" = "1" ]; then echo "::error::SaferICO gate failed at ${{ inputs.fail-on }}. See the job summary or the Security tab."; else echo "::error::SaferICO scan could not run (exit $code)."; fi
+          exit "$code"
+        fi

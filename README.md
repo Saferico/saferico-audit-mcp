@@ -1,6 +1,6 @@
 # saferico-audit-mcp
 
-**A Solidity audit loop for AI coding agents.** Scan a contract, get an ordered fix plan, fix it, and prove the fix worked, without leaving Claude Code, Cursor or Codex. The 201-detector SaferICO engine runs on your machine: no API key, no account, nothing uploaded.
+**A free Solidity audit loop for AI coding agents.** Map the attack surface, scan a project or a deployed contract, get an ordered fix plan, fix it, prove the fix worked, record the false positives, and export SARIF for CI — without leaving Claude Code, Cursor or Codex. The 201-detector SaferICO engine runs on your machine: no API key, no account, no credits, nothing uploaded.
 
 [![CI](https://github.com/Saferico/saferico-audit-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Saferico/saferico-audit-mcp/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -56,18 +56,24 @@ Then ask your agent, in plain language:
 
 Requirements: Node 18 or newer. The first scan downloads the detector engine from [saferico.com](https://saferico.com) once, verifies it against a published SHA-256, and keeps it for the rest of the process.
 
-## The eight tools
+## The twelve tools
 
 | Tool | The question it answers |
 | --- | --- |
-| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. |
+| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. Takes `exclude` globs, and `slither: "on"` to cross-check with Slither as a second engine. |
 | `saferico_scan_source` | Same, for a string of Solidity an agent is writing rather than a file on disk. |
+| `saferico_scan_address` | Scan a **deployed** contract: fetches its verified source from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scans it like a folder. |
+| `saferico_outline` | Who can call what? Contracts, inheritance, every function with visibility, mutability and modifiers, the call graph, and the state-changing entry points anyone can reach, unguarded privileged ones first. Pass `function` for its full source, callers and callees. Needs no engine and no compiler. |
 | `saferico_triage` | What do I fix first? Groups findings by root cause and ranks them by risk removed per fix. |
-| `saferico_finding` | Show me this one. Returns the detector's reason and guidance, plus the code around the line, from the revision that was scanned. |
-| `saferico_findings` | Page through a large scan by severity or file. |
-| `saferico_verify_fix` | Did my edit work? Diffs the new scan against the baseline: fixed, still present, introduced. |
-| `saferico_audit_brief` | Write the handoff. A markdown brief for a human reviewer, with the limits of the automated pass stated in it. |
+| `saferico_finding` | Show me this one. The detector's reason and guidance, the enclosing function's access, and the code from the snapshot taken at scan time, so it still matches after you edit the file. |
+| `saferico_findings` | Page through a large scan by severity, detector or file. |
+| `saferico_dismiss` | This one is a false positive. Records it with a reason, takes it out of the gate, keeps it in every report, and prints the ignore-file entry to commit. |
+| `saferico_verify_fix` | Did my edit work? Re-scans with the baseline's own engine version and options and answers: fixed, still present, introduced, and *suppressed rather than fixed*. |
+| `saferico_export` | SARIF 2.1.0 for GitHub code scanning, a full Markdown findings report with code, or JSON. |
+| `saferico_audit_brief` | Write the handoff. A markdown brief for a human reviewer, with what the team suppressed and the limits of the automated pass stated in it. |
 | `saferico_engine_info` | Which engine versions exist, so a scan can be pinned and reproduced. |
+
+It also ships three MCP **prompts**, which most clients show as slash commands: `saferico-audit-loop` (scan, fix, verify, brief), `saferico-pre-deploy` (a go / no-go before deployment) and `saferico-review-deployed` (explain a deployed contract's risks to a token holder).
 
 ### Why the loop matters more than the scan
 
@@ -78,6 +84,68 @@ And a scan cannot tell you whether your edit helped. Line numbers move the momen
 ![One finding, with the code that triggered it](docs/screenshot-finding.png)
 
 ![Verifying the fix against the baseline scan](docs/screenshot-verify.png)
+
+## How it compares
+
+Checked against each tool's own public pages in December 2026. Prices change; follow the links.
+
+| | saferico-audit-mcp | [Nethermind AuditAgent](https://docs.auditagent.nethermind.io/pricing/subscription-plans) | [SolidityScan](https://solidityscan.com) | [Slither-MCP](https://blog.trailofbits.com/2025/11/15/level-up-your-solidity-llm-tooling-with-slither-mcp/) | [Elytra MCP](https://github.com/ElytraSec/mcp) |
+| --- | --- | --- | --- | --- | --- |
+| Price | **Free, MIT** | $149–$199/month (Pro) or pay per scan | Paid plans, sales-led | Free, AGPLv3 | Free basic scans, paid AI review per call |
+| Account or key | **None** | Browser sign-in, credits or card per scan | Account | None | Optional key |
+| Where your code goes | **Stays on your machine** | Uploaded as a ZIP | Their cloud | Stays local | Sent to their endpoint |
+| Needs the project to compile | **No** | — | — | Yes (Slither) | — |
+| Scan a deployed contract | **Yes, keyless via Sourcify** | — | Yes | — | Yes |
+| Fix, then verify against a baseline | **Yes** | — | — | — | — |
+| False positives on the record | **Inline comments, ignore file, `saferico_dismiss`** | Finding exclusions | — | — | — |
+| SARIF and CI | **Yes: `scan --sarif`, a GitHub Action** | CI trigger on paid plans | CI integrations | — | — |
+| Second engine | **Slither, optional** | — | — | It is Slither | — |
+
+A dash means the feature is not listed on the page linked, not that it can never exist.
+
+## Use it in CI
+
+The same tools run from a terminal, and the process exits 1 when the gate fails:
+
+```bash
+npx -y github:Saferico/saferico-audit-mcp scan contracts/ --fail-on high --sarif saferico.sarif --markdown saferico.md
+npx -y github:Saferico/saferico-audit-mcp scan 0x… --chain base     # a deployed contract
+npx -y github:Saferico/saferico-audit-mcp outline src/              # the attack surface, offline
+```
+
+Or as a GitHub Action, which fails the job on the gate, writes the report to the job summary and uploads SARIF so findings show on pull requests and in the Security tab:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+steps:
+  - uses: actions/checkout@v4
+  - uses: Saferico/saferico-audit-mcp@main
+    with:
+      path: contracts
+      fail-on: high
+      exclude: "test/**,script/**"
+```
+
+## Marking false positives
+
+A suppressed finding leaves the gate and the fix plan and stays in every report, SARIF included, with the reason given for it. Three ways to record one:
+
+```solidity
+// saferico-disable-next-line SAFE-0012 -- owner is a 48h timelock
+function setFee(uint256 bps) external onlyOwner { ... }
+```
+
+`saferico-disable-line` works as a trailing comment and `saferico-disable-file` covers a whole file. A function-level finding is reported on the `function` line, so the comment goes directly above it.
+
+Or a `.saferico-ignore.json` in the scanned folder or any parent up to the repository root:
+
+```json
+{ "ignore": [ { "detector": "SAFE-0012", "file": "src/Fee.sol", "function": "setFee", "reason": "owner is a 48h timelock" } ] }
+```
+
+An entry without a reason, or one that names no detector, file or function, is refused with a warning. And `saferico_verify_fix` reports a finding that disappeared behind a new comment as *suppressed, not fixed*, so an agent cannot pass the gate by commenting the bug away.
 
 ## What the free scan does, and what it does not
 
@@ -99,7 +167,7 @@ Closing that gap is what a human-led audit is for: engineers read every line, mo
 
 ## Privacy
 
-The detectors run in your process, on your files. The only network request is the one that fetches the engine bundle from saferico.com, which is then checked against the SHA-256 in the published manifest. Your source, your findings and your file names stay on the machine. There is no telemetry, no upload path, and no key to leak.
+The detectors run in your process, on your files. The only network requests are the one that fetches the engine bundle from saferico.com, which is then checked against the SHA-256 in the published manifest, and — only when you call `saferico_scan_address` — a request to Sourcify carrying the chain id and the public address you asked about. Your source, your findings and your file names stay on the machine. There is no telemetry, no upload path, and no key to leak.
 
 Pin an engine version when you need a reproducible result:
 
@@ -111,13 +179,13 @@ saferico-audit-mcp --engine-version 2026.12.17
 
 This server does not re-implement a single detector. The engine, the detector database and the scan pipeline come from **[saferico-cli](https://github.com/Saferico/saferico-cli)**, MIT licensed, installed here as a dependency. Credit for the analysis belongs there; this repository is the loop around it.
 
-`saferico-cli` also ships its own local MCP server (`npx saferico mcp`) with `scan_path`, `scan_source` and `engine_info`. If a single scan from an agent is all you need, use that one. This server exists for the work after the scan: triage, one finding with its code, verifying a fix, and writing the audit brief.
+`saferico-cli` also ships its own local MCP server (`npx saferico mcp`) with `scan_path`, `scan_source` and `engine_info`. If a single scan from an agent is all you need, use that one. This server exists for everything around the scan: the code map, deployed contracts, triage, one finding with its code, verifying a fix, false positives, SARIF and CI, and the audit brief.
 
 ## Development
 
 ```bash
 npm install
-npm test              # 48 tests; the integration test needs network once for the engine
+npm test              # 86 tests; the loop runs against a stand-in engine, the integration test needs network once
 node scripts/demo.mjs # a full session against examples/token, printed as text
 node scripts/demo.mjs examples/vault   # a bigger sample: two contracts, 31 findings
 ```
