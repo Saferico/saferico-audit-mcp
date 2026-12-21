@@ -1,27 +1,37 @@
 # saferico-audit-mcp
 
-**A free Solidity audit loop for AI coding agents.** Map the attack surface, scan a project or a deployed contract, get an ordered fix plan, fix it, prove the fix worked, record the false positives, and export SARIF for CI, without leaving Claude Code, Cursor or Codex. The 201-detector SaferICO engine runs on your machine: no API key, no account, no credits, nothing uploaded.
+**English** · [العربية](README.ar.md) · [中文](README.zh-CN.md) · [Español](README.es.md)
 
-[![CI](https://github.com/Saferico/saferico-audit-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Saferico/saferico-audit-mcp/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
-[![audit](https://img.shields.io/badge/human%20audit-saferico.com-informational.svg)](https://saferico.com)
+**A free Solidity audit loop for AI coding agents: map the attack surface, scan, triage, fix, verify the fix, record the false positives, export SARIF — with the detector engine running on your machine.**
 
-![A real scan and fix plan, from an MCP session](docs/screenshot-scan.png)
+![version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+![license](https://img.shields.io/badge/license-MIT-2ea44f)
+![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![tests](https://img.shields.io/badge/tests-117%20passing-2ea44f)
+![dependencies](https://img.shields.io/badge/runtime%20dependencies-1-2ea44f)
+![MCP](https://img.shields.io/badge/MCP-2025--06--18-6e40c9)
 
-That screenshot is a real session: `node scripts/demo.mjs` against [`examples/token`](examples/token), a small ERC-20 with three critical findings. The transcript it was rendered from is committed at [docs/demo-output.txt](docs/demo-output.txt).
+![A live MCP session against this server: the client starts it on stdio, asks for the attack surface of examples/token, scans it, gets a triage plan, opens one finding with its code, then re-scans the fixed contract and gets the before and after counts](docs/hero.gif)
 
----
+*Recorded from a live session, not mocked up: the client speaks MCP over stdio to `bin/server.mjs` in this repository and every value in the frames is a response it received.*
+
+## Why this exists
+
+An agent can already run a scanner. What it cannot do with one is finish the job: decide which of 30 findings to fix first, prove the edit helped, and record that a finding was wrong instead of quietly leaving it in the report.
+
+Those three things are the difference between a scan and an audit loop, and they are what this server adds. A raw scan is sorted worst first, which is right for reading and wrong for fixing, because the same defect appears once per function. `saferico_verify_fix` answers whether an edit worked by matching detector, file and function instead of line numbers, so a fix does not read as five new findings. `saferico_dismiss` keeps a false positive out of the gate while leaving it in every report, with the reason attached.
+
+The engine itself is [saferico-cli](https://github.com/Saferico/saferico-cli), MIT licensed, installed as a dependency: 201 detectors over 203 vulnerability classes. It runs in your process, on your files. Nothing is uploaded and there is no key to leak. The signed, human-led audit stays a separate engagement at [saferico.com](https://saferico.com); this server exists to make the automated pass honest and to write the handoff when a human is needed.
 
 ## Install
 
-One command, no build step, no global install. The package is fetched from this repository:
+One command, no build step, no global install:
 
 ```bash
 npx -y github:Saferico/saferico-audit-mcp
 ```
 
-Point your client at it.
+That starts the server on stdio, which is what an MCP client wants. Point your client at it.
 
 **Claude Code**
 
@@ -29,7 +39,7 @@ Point your client at it.
 claude mcp add saferico-audit -- npx -y github:Saferico/saferico-audit-mcp
 ```
 
-**Cursor, Claude Desktop, or any client that takes JSON** (`~/.cursor/mcp.json`, or the equivalent for your client):
+**Cursor, Claude Desktop, or any client that takes JSON** (`~/.cursor/mcp.json`, or the equivalent):
 
 ```json
 {
@@ -50,208 +60,128 @@ command = "npx"
 args = ["-y", "github:Saferico/saferico-audit-mcp"]
 ```
 
-Then ask your agent, in plain language:
+Then ask your agent in plain language: *scan `contracts/` for security issues, fix the critical ones, and tell me what is left.*
 
-> Scan `contracts/` for security issues, fix the critical ones, and tell me what is left.
+Requirements: Node 18 or newer. The first scan downloads the detector engine from [saferico.com](https://saferico.com) once, checks it against the SHA-256 in the published manifest, and keeps it for the rest of the process. Pin a version when you need a reproducible result: `saferico-audit-mcp --engine-version 2026.12.17`.
 
-Requirements: Node 18 or newer. The first scan downloads the detector engine from [saferico.com](https://saferico.com) once, verifies it against a published SHA-256, and keeps it for the rest of the process.
+**Not yet proven, stated plainly:** the three snippets above are each client's documented configuration format, and the server speaks MCP over stdio as `test/protocol.test.mjs` checks. None of the three has been driven end to end inside a live Claude Code, Cursor or Codex session yet. If one does not connect for you, open an issue with the client and its version.
 
-**Not yet proven, stated plainly:** the three snippets above are each client's documented configuration format, and the server speaks MCP over stdio as the protocol tests in `test/protocol.test.mjs` check. None of the three has been driven end to end inside a live Claude Code, Cursor or Codex session yet. If one of them does not connect for you, open an issue with the client and version and it gets fixed.
+## What it looks like
 
-## The sixteen tools
-
-| Tool | The question it answers |
+| Screenshot | What it shows |
 | --- | --- |
-| `saferico_scan` | Audit a directory or a `.sol` file. Returns counts, the gate verdict, a code score and a `scan_id`. Takes `exclude` globs, `slither: "on"` to run Slither as a second engine (see the note on Slither below), and `raw: true` to turn the precision pass off. |
-| `saferico_scan_source` | Same, for a string of Solidity an agent is writing rather than a file on disk. |
-| `saferico_scan_address` | Scan a **deployed** contract: fetches its verified source from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scans it like a folder. |
-| `saferico_outline` | Who can call what? Contracts, inheritance, every function with visibility, mutability and modifiers, the call graph, and the state-changing entry points anyone can reach, unguarded privileged ones first. Pass `function` for its full source, callers and callees. Needs no engine and no compiler. |
-| `saferico_triage` | What do I fix first? Groups findings by root cause and ranks them by risk removed per fix. |
-| `saferico_finding` | Show me this one. The detector's reason and guidance, the enclosing function's access, and the code from the snapshot taken at scan time, so it still matches after you edit the file. |
-| `saferico_findings` | Page through a large scan by severity, detector or file. |
-| `saferico_dismiss` | This one is a false positive. Records it with a reason, takes it out of the gate, keeps it in every report, and prints the ignore-file entry to commit. |
-| `saferico_verify_fix` | Did my edit work? Re-scans with the baseline's own engine version and options and answers: fixed, still present, introduced, and *suppressed rather than fixed*. |
-| `saferico_export` | SARIF 2.1.0 for GitHub code scanning, a full Markdown findings report with code, or JSON. |
-| `saferico_audit_brief` | Write the handoff. A markdown brief for a human reviewer, with what the team suppressed and the limits of the automated pass stated in it. |
-| `saferico_detectors` | Browse the catalogue: 203 vulnerability classes with severity, category, SWC and CWE, a plain explanation, a fix written as code and a PoC sketch. |
-| `saferico_detector` | One class in full, and how often it fired in a scan. |
-| `saferico_scan_diff` | Audit only the files that changed: the working tree against HEAD, the index, or everything since a ref. Always says what it did not scan. |
-| `saferico_sarif` | The SARIF 2.1.0 document for a scan, as an object, with a fingerprint per finding so code scanning tracks it across edits. |
-| `saferico_engine_info` | Which engine versions exist, so a scan can be pinned and reproduced. |
+| <img src="docs/scan.png" width="420" alt="A CLI scan of the vault example"> | **A scan from the terminal.** `saferico-audit-mcp scan examples/vault`: two contracts, 30 findings, every line naming the detector that fired, the gate verdict and the reminder that this is a detector pass and not an audit. Exit code 1 when the gate fails, so CI can use it. |
+| <img src="docs/triage.png" width="420" alt="The triage plan ranked by risk removed per fix"> | **What to fix first.** `saferico_triage` groups the 30 findings into 25 causes and ranks them by risk removed per fix. One `onlyOwner` modifier closes three critical sites, so it is step 1; the reentrancy that appears twice is step 2. |
+| <img src="docs/finding.png" width="420" alt="One finding with its code, its confidence and the fix as code"> | **One finding, in full.** The class, why it fired here, the code from the snapshot taken at scan time (so it still matches after you edit the file), the confidence grade `located`, the fix written as code, and the references. |
+| <img src="docs/verify.png" width="420" alt="Verifying a fix, before and after"> | **Did the edit work.** `saferico_verify_fix` re-scans the fixed contract with the baseline's own engine version and options and answers with three lists: fixed, still present, introduced. The two that remain are named, not hidden. |
+| <img src="docs/ci.png" width="420" alt="The CI gate failing and writing SARIF and a Markdown report"> | **The CI gate.** `--fail-on high --sarif --markdown` writes both reports and exits 1. Drop `action.yml` into a workflow and the same gate runs on every pull request, with findings in the Security tab. |
+| <img src="docs/outline.png" width="420" alt="The attack surface map"> | **The attack surface, before any finding.** `saferico_outline` needs no engine and no compiler: contracts, inheritance, every function with its visibility, and the entry points anyone can call, unguarded privileged names first. |
+| <img src="docs/brief.png" width="420" alt="The audit brief written for a human reviewer"> | **The handoff.** `saferico_audit_brief` writes the scope, the findings by class and the limits of the automated pass into one Markdown document you can send to a reviewer. |
+
+## What is in it
+
+| | What | Detail |
+| --- | --- | --- |
+| 🧭 | **16 tools** | Scan a directory, a string of Solidity, or a deployed contract; map the attack surface; triage; read one finding or page through many; dismiss with a reason; verify a fix; export; write the brief; browse the catalogue; diff a branch; produce SARIF. |
+| 🎯 | **The loop, not just the scan** | Triage orders by risk removed per fix, verify answers fixed / still present / introduced, and a dismissed finding leaves the gate but stays in every report with its reason. |
+| 🔍 | **201 detectors, 203 classes** | The SaferICO engine, MIT, run locally. `saferico_detectors` browses every class with its severity, SWC and CWE, a plain explanation, a fix written as code and a PoC sketch, before anything is wrong. |
+| 🌐 | **Deployed contracts** | `saferico_scan_address` fetches the verified source from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scans it like a folder. |
+| 🏷️ | **Confidence, honestly** | Every finding carries `located` (the detector named a function or a line) or `file-level` (the pattern is somewhere in the file). That is a localisation grade, not a probability, and the engine does not publish one to invent. |
+| 🙈 | **False positives recorded** | `// saferico-disable-next-line SAFE-0012 -- owner is a 48h timelock`, or `.saferico-ignore.json` with a reason. An entry without a reason is refused, and verify reports a finding that vanished behind a new comment as *suppressed, not fixed*. |
+| 📤 | **SARIF 2.1.0 and Markdown** | For GitHub code scanning, with a fingerprint per finding so the same issue is tracked across edits, plus a Markdown report with the code and a JSON form for anything else. |
+| 🔀 | **Diff-aware scanning** | `saferico_scan_diff` audits only the files that changed and always says what it did not look at, so a pass on a diff is never mistaken for a clean repository. |
+| 🧩 | **Three MCP prompts** | `saferico-audit-loop`, `saferico-pre-deploy` and `saferico-review-deployed`, which most clients show as slash commands. |
+| 🚦 | **A gate you can put in CI** | Exit codes 0 pass, 1 gate failed, 2 the scan could not run. `slither: "on"` adds Slither as a second engine and degrades cleanly when it is absent. |
 
 Every tool, its inputs and a worked example: [docs/TOOLS.md](docs/TOOLS.md).
 
-It also ships three MCP **prompts**, which most clients show as slash commands: `saferico-audit-loop` (scan, fix, verify, brief), `saferico-pre-deploy` (a go / no-go before deployment) and `saferico-review-deployed` (explain a deployed contract's risks to a token holder).
+## Measured numbers
 
-### Why the loop matters more than the scan
+Every number below was measured on this tree, on the machine named under the table. Nothing here is an estimate.
 
-A raw scan is sorted worst first, which is right for reading and wrong for fixing: the same defect appears once per function, and nothing says which single change removes the most risk. `saferico_triage` groups by detector and ranks by severity weight times occurrences, so one fix that closes six sites comes first.
+| What | Number | How it was measured |
+| --- | --- | --- |
+| Cold start to ready | **52 ms** (median of 5) | spawned `node bin/server.mjs` and stopped the timer when its first stderr line (`ready: 16 tools…`) arrived |
+| CLI start, engine already cached | **56 ms** (median of 5) | `node bin/server.mjs --version`, wall clock |
+| Scan, `examples/vault` (2 contracts, 30 findings) | **397 ms** (median of 5) | `node bin/server.mjs scan examples/vault`, wall clock, engine cached |
+| Scan, `examples/token` (1 contract, 8 findings) | **410 ms** (median of 5) | same command against the smaller example |
+| Outline, no engine needed | **61 ms** (median of 5) | `node bin/server.mjs outline examples/vault` |
+| Test suite | **117 tests, 2,938 ms** | `node --test`, the runner's own `duration_ms` |
+| Benchmark corpus (15 contracts) | **10 of 12 planted flaws caught**, 10 findings on the 3 clean contracts, 51 findings in total | `npm run bench`, which rewrites `bench/results.json`; the case-by-case table is [bench/RESULTS.md](bench/RESULTS.md) |
+| Reports for the vault example | **47,465 bytes SARIF**, 24,983 bytes Markdown | `ls -l` after `scan examples/vault --sarif … --markdown …` |
+| Code | **3,736 lines** in `lib/`, 84 in `bin/` and `server.mjs`, 1,425 of tests, 481 of scripts and benchmark | `wc -l` over each |
+| Runtime dependencies | **1** (`saferico`, the engine) | `package.json`; there is no dev dependency |
 
-And a scan cannot tell you whether your edit helped. Line numbers move the moment you add a modifier, so a naive diff reports five fixes and five new findings for the same file. `saferico_verify_fix` matches on detector, file and function instead of line, and answers with three lists: what is gone, what is still there, and what the edit introduced.
+Machine: one vCPU on an Intel Xeon 6975P-C, 2 GB RAM, Linux 7.3.4, Node 22.24.0. The first scan of a fresh process also downloads and verifies the engine bundle; that request is not in the numbers above, and it is the slowest thing the tool ever does.
 
-### Every finding explains itself
+## Architecture
 
-![The attack surface, the catalogue, and one finding with its code](docs/screenshot-finding.png)
+One process, one dependency, no build step. The engine does the analysis; this repository is the loop around it.
 
-A finding is not a line number. It carries what the class is, why it fired here, a code example of the fix, a proof-of-concept sketch, the SWC and CWE identifiers, the enclosing function's access, and the exact code it landed on, read from the snapshot taken at scan time. `saferico_detectors` browses the same catalogue before anything is wrong, which is how you find out what the engine can and cannot see.
-
-### Every finding says how sure it is, in the only sense that is honest
-
-Each finding carries `confidence: located` (the detector named a function or a line, so there is a specific place to read) or `file-level` (it matched the file as a whole, so the pattern is somewhere in it and a reader has to find it).
-
-That is a localisation grade, not a probability. The engine does not publish one and this server will not invent one. It matters: most of the false positives on careful code are `file-level`.
-
-![Verifying the fix, and scanning only what changed](docs/screenshot-verify.png)
-
-### Diff-aware scanning
-
-`saferico_scan_diff` asks git what changed and audits only those files. Its result always carries the scope it diffed and a sentence about what it did not look at, so a pass on a diff is never mistaken for a clean repository.
-
-## How it compares
-
-Every number and every requirement below was read from that vendor's own page on 2026-12-21. Prices change, so follow the links.
-
-| | Price | What you need to run it | Where your code goes |
-| --- | --- | --- | --- |
-| **saferico-audit-mcp** | Free, MIT | Node 18 or newer. No account, no key | Stays on your machine; the engine bundle is downloaded once from saferico.com |
-| [Nethermind AuditAgent](https://docs.auditagent.nethermind.io/pricing/subscription-plans) | $149/month billed yearly, $199/month billed monthly (Pro), scanning paid in credits | A GitHub account, or a public repo URL, or a deployed contract address | Their service reads the repository |
-| [SolidityScan](https://solidityscan.com/pricing) | Free tier for gas issues, unlimited lines. Paid audits from $30 | An account | Their cloud |
-| [Slither](https://github.com/crytic/slither), and [slither-mcp](https://blog.trailofbits.com/2025/11/15/level-up-your-solidity-llm-tooling-with-slither-mcp/) on top of it | Free, AGPLv3 | A project that compiles with Foundry or Hardhat | Stays local |
-| [Elytra MCP](https://github.com/ElytraSec/mcp) | Free public endpoints; 1¢ per scan and 2¢ per review above those limits | Nothing for the free endpoints | Sent to their endpoint |
-
-What this repo adds that none of the rows above list on their pages: the same run can triage findings into an order, record a false positive with a reason, then scan again and show what was fixed, what is still there and what is new. That is the loop, and it is in the tool list above.
-
-## Use it in CI
-
-The same tools run from a terminal, and the process exits 1 when the gate fails:
-
-```bash
-npx -y github:Saferico/saferico-audit-mcp scan contracts/ --fail-on high --sarif saferico.sarif --markdown saferico.md
-npx -y github:Saferico/saferico-audit-mcp scan 0x… --chain base     # a deployed contract
-npx -y github:Saferico/saferico-audit-mcp outline src/              # the attack surface, offline
+```
+bin/server.mjs        stdio MCP server, and the CLI entry point
+lib/protocol.mjs      JSON-RPC framing, initialize, tools/list, tools/call, prompts
+lib/tools.mjs         the 16 tools and their argument schemas
+lib/engine.mjs        engine bundle fetch, SHA-256 verification, version pinning
+lib/outline.mjs       the attack surface: contracts, functions, entry points, call graph
+lib/triage.mjs        findings grouped by cause, ranked by risk removed per fix
+lib/verify.mjs        baseline re-scan, matching by detector + file + function
+lib/suppress.mjs      inline comments and .saferico-ignore.json, with reasons
+lib/confidence.mjs    located vs file-level, and what each one means
+lib/export.mjs        SARIF 2.1.0, Markdown and JSON
+lib/brief.mjs         the handoff document for a human reviewer
+lib/diff.mjs          which files changed, and what was not scanned
+lib/snippet.mjs       the code around a finding, from the scan-time snapshot
+lib/catalog.mjs       the 203-class catalogue
+lib/sourcify.mjs      verified source for a deployed address
+test/                 117 tests; the loop runs against a stand-in engine
+bench/                15 labelled contracts and the script that measures recall
 ```
 
-Or as a GitHub Action, which fails the job on the gate, writes the report to the job summary and uploads SARIF so findings show on pull requests and in the Security tab:
+Three rules hold it together:
 
-```yaml
-permissions:
-  contents: read
-  security-events: write
-steps:
-  - uses: actions/checkout@v4
-  - uses: Saferico/saferico-audit-mcp@main
-    with:
-      path: contracts
-      fail-on: high
-      exclude: "test/**,script/**"
-      diff: "true"          # on a pull request, only the contracts it changed
-```
+1. **The tool answers the question an agent asked.** Every tool returns a shape an agent can act on without parsing prose: counts, a gate verdict, a ranked plan, three lists for a fix. The prose exists, but it is never the only thing returned.
+2. **A number the tool states is a number it measured.** The benchmark, the confidence grade and the "what was not scanned" line are produced by the run, not written by hand into the output.
+3. **The human audit is not simulated.** Every report says the automated pass is not an audit, and the brief says where the automated pass stops. That sentence is in the tool output, not only in this file.
 
-![SARIF for code scanning, and the brief that hands off to a human audit](docs/screenshot-sarif.png)
+## What this is not
 
-`sarif` sets the report path, `slither: "on"` adds Slither as a second engine, and `base-ref` pins the comparison. Exit codes are 0 pass, 1 gate failed, 2 the scan could not run.
+- **Not an audit.** It is a detector pass. Business logic, economic and oracle design, key management and deployment are not covered, and a clean report is not a promise.
+- **Not a judge of intent.** A detector flags a shape, not a proven exploit. Read each finding, including the ones it ranks first.
+- **Not a replacement for Slither.** `slither: "on"` runs it as a second engine when you have it installed; the "both engines agree" marking has not been exercised against a real Slither install, so treat that label as untested.
+- **Not a hosted service.** There is no dashboard, no history across machines, no account. Scans live in the process that made them.
+- **Not a compiler.** `saferico_outline` parses Solidity; it does not type-check it, and it does not run a build.
+- **Not proof about deployed bytecode.** Scanning an address reads the verified source from Sourcify. Whether the deployed bytecode is that source is a separate question this tool does not answer.
 
-**Not yet proven:** the Slither path runs, and it degrades cleanly when Slither is absent (it reports that it did not run instead of failing the scan). The "both engines agree" marking on a finding has not yet been exercised against a real Slither install, so treat that label as untested until it is.
+## Roadmap
 
-## Marking false positives
+Nothing below is claimed as done.
 
-A suppressed finding leaves the gate and the fix plan and stays in every report, SARIF included, with the reason given for it. Three ways to record one:
+- [ ] Drive one real Claude Code, Cursor and Codex session end to end and record what happened
+- [ ] Exercise the Slither cross-check against a real install and publish the agreement numbers
+- [ ] Keep a scan history on disk so a verify can compare against a scan from last week
+- [ ] A baseline file in the repository so a legacy codebase can gate only new findings
+- [ ] Structured findings for the most common business-logic shapes, with the same honesty about confidence
 
-```solidity
-// saferico-disable-next-line SAFE-0012 -- owner is a 48h timelock
-function setFee(uint256 bps) external onlyOwner { ... }
-```
-
-`saferico-disable-line` works as a trailing comment and `saferico-disable-file` covers a whole file. A function-level finding is reported on the `function` line, so the comment goes directly above it.
-
-Or a `.saferico-ignore.json` in the scanned folder or any parent up to the repository root:
-
-```json
-{ "ignore": [ { "detector": "SAFE-0012", "file": "src/Fee.sol", "function": "setFee", "reason": "owner is a 48h timelock" } ] }
-```
-
-An entry without a reason, or one that names no detector, file or function, is refused with a warning. And `saferico_verify_fix` reports a finding that disappeared behind a new comment as *suppressed, not fixed*, so an agent cannot pass the gate by commenting the bug away.
-
-## The benchmark, including the misses
-
-[`bench/RESULTS.md`](bench/RESULTS.md) runs the engine over 15 contracts whose flaws were labelled by hand before the corpus was scanned: 12 with one flaw each, 3 with nothing wrong.
-
-- **Flaws caught: 10 of 12** (83%)
-- **Findings on the three clean contracts: 13** across 3 files
-- Findings in total: 56, of which 44 are beyond the planted flaw
-
-The two misses are named in the report, with what the engine reported instead. So is every finding on the clean code, because that is the triage work a person actually does. The labels are ours, not an independent dataset, and the report says that too. Reproduce with `npm run bench`.
-
-## What it reports on code that was already audited
-
-Recall is half the story. On 1,940 lines of OpenZeppelin v5.0.2 and Uniswap v2, the engine reports 79 findings and the precision pass removes 25 of them. What is left is 54: 31 false positives and 23 true observations about documented design, with no defect those audits missed. Every rule that fired is listed with the reason it is not a bug, so you can see exactly where the noise is before you run it on your own code.
-
-That page is [`docs/PRECISION.md`](docs/PRECISION.md). Read it next to the benchmark: 10 of 12 planted flaws caught, and 31 false positives on 1,940 lines of audited code. It is a checklist that reads code for you, not a verdict.
-
-## What the free scan does, and what it does not
-
-This is an automated detector pass. It is genuinely useful, and it is not an audit. Both halves of that sentence are load-bearing, so the tool says so in its own output, not only here.
-
-**It catches** known vulnerability shapes in Solidity: missing access control on privileged functions, reentrancy, `tx.origin` authentication, unprotected minting and burning, unchecked ERC-20 return values, fee-on-transfer accounting, unbounded loops, weak on-chain randomness, floating pragmas, missing events and zero-address checks, and around 190 more. Every finding names its detector, its line, and the reason it fired.
-
-**It does not judge intent.** Not covered, in any number of green checkmarks:
-
-- **Business logic.** Whether the rules the contract enforces are the rules it meant to. Code can be free of every known pattern and still pay out the wrong amount.
-- **Economic and oracle design.** Price manipulation, incentives, liquidation thresholds, MEV exposure under real market conditions.
-- **Key management and operations.** Who holds the upgrade key, the multisig threshold, the deployer's habits.
-- **False positives.** A detector flags a shape, not a proven exploit. Read each finding before you act on it, including the ones this tool ranks first. Heuristic detectors are loud on purpose: a quiet scanner that misses a reentrancy is worse than a noisy one you learn to read.
-- **Integrations and deployment.** How the contract behaves against the tokens, bridges and protocols it will actually meet, and whether the deployed bytecode is the code that was scanned.
-
-Closing that gap is what a human-led audit is for: engineers read every line, model the threats, prove each finding with a working exploit, and publish a signed report you can hand to an exchange, an investor or a listing desk. That is the paid engagement at **[saferico.com](https://saferico.com)**; how it is scoped and priced is documented at [saferico.com/docs](https://saferico.com/docs).
-
-`saferico_audit_brief` exists for exactly that handoff: it writes the scope, the findings by class, and the list above into a document you can send to a reviewer. The brief it produced for the example contract is committed at [examples/AUDIT-BRIEF-example.md](examples/AUDIT-BRIEF-example.md).
-
-## Privacy
-
-The detectors run in your process, on your files. The only network requests are the one that fetches the engine bundle from saferico.com, which is then checked against the SHA-256 in the published manifest, and, only when you call `saferico_scan_address`, a request to Sourcify carrying the chain id and the public address you asked about. Your source, your findings and your file names stay on the machine. There is no telemetry, no upload path, and no key to leak.
-
-Pin an engine version when you need a reproducible result:
-
-```bash
-saferico-audit-mcp --engine-version 2026.12.17
-```
-
-## Built on saferico-cli
-
-This server does not re-implement a single detector. The engine, the detector database and the scan pipeline come from **[saferico-cli](https://github.com/Saferico/saferico-cli)**, MIT licensed, installed here as a dependency. Credit for the analysis belongs there; this repository is the loop around it.
-
-`saferico-cli` also ships its own local MCP server (`npx saferico mcp`) with `scan_path`, `scan_source` and `engine_info`. If a single scan from an agent is all you need, use that one. This server exists for everything around the scan: the code map, deployed contracts, triage, one finding with its code, verifying a fix, false positives, SARIF and CI, and the audit brief.
-
-## Docs
-
-- [docs/TOOLS.md](docs/TOOLS.md): every tool, its inputs, a worked example.
-- [docs/CI.md](docs/CI.md): the GitHub Action, the CLI commands, exit codes, and how to turn the gate on in a repository that already has findings.
-- [bench/RESULTS.md](bench/RESULTS.md): what it catches, what it misses, what it says about clean code.
-- [docs/PRECISION.md](docs/PRECISION.md): 54 findings on OpenZeppelin and Uniswap after the precision pass, each classified, and what that says about the noise.
-
-## Development
+## Contributing
 
 ```bash
 npm install
-npm test              # 104 tests; the loop runs against a stand-in engine, the integration test needs network once
-npm run bench         # the benchmark corpus, rewrites bench/RESULTS.md
-node scripts/demo.mjs # a full session against examples/token, printed as text
-node scripts/demo.mjs examples/vault   # a bigger sample: two contracts, 31 findings
-node bin/server.mjs detectors reentrancy       # the catalogue, from a terminal
-node bin/server.mjs diff --base origin/main    # the same diff scan, in CI
+npm test        # 117 tests, about 3 seconds
+npm run bench   # the corpus; rewrites bench/results.json
 ```
 
-Regenerating the screenshots:
+If you add a tool, add its test next to the others and keep the argument schema strict: an unknown argument is an error, not a silent default. If you change a number this README states, re-measure it in the same pull request. The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-node scripts/demo.mjs > docs/demo-output.txt
-node scripts/render-screenshots.mjs
-google-chrome --headless --hide-scrollbars --window-size=1240,1520 \
-  --screenshot=docs/screenshot-scan.png docs/screenshot-scan.html
-```
+## Community
 
-`examples/token`, `examples/vault` and `bench/contracts` are deliberately vulnerable. They exist so the tests, the demo and the benchmark run against something real. Do not deploy them.
+- **Issues:** <https://github.com/Saferico/saferico-audit-mcp/issues> is the only channel for bugs, questions and proposals. There is no Discord, no chat room and no mailing list: this project does not claim a community it does not have.
+- **Security:** if you find a way to make the server do something it should not, open an issue that describes the impact without a working exploit, and a private channel will be arranged.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The engine and detectors are MIT, from [saferico-cli](https://github.com/Saferico/saferico-cli).
+MIT. See [LICENSE](LICENSE). The engine and the detector database are MIT, from [saferico-cli](https://github.com/Saferico/saferico-cli); see [NOTICE](NOTICE).
+
+---
+
+**A clean scan is not an audit.** [SaferICO](https://saferico.com) reviews contracts line by line, proves each finding with an exploit and publishes a signed report.
