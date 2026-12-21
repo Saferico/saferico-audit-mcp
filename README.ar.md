@@ -1,10 +1,10 @@
 # saferico-audit-mcp
 
-[English](README.md) · **العربية** · [中文](README.zh-CN.md) · [Español](README.es.md)
+[English](README.md) · **العربية** · [中文](README.zh-CN.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (BR)](README.pt-BR.md)
 
 **حلقة تدقيق عقود Solidity مجانية لوكلاء البرمجة بالذكاء الاصطناعي: ارسم سطح الهجوم، افحص، رتّب الأولويات، أصلح، تحقّق من الإصلاح، سجّل الإيجابيات الكاذبة، وصدّر SARIF — ومحرك الكشف يعمل على جهازك.**
 
-![version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+[![version](https://img.shields.io/badge/version-0.3.0-2ea44f)](https://github.com/Saferico/saferico-audit-mcp/releases/tag/v0.3.0)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
 ![tests](https://img.shields.io/badge/tests-117%20passing-2ea44f)
@@ -114,6 +114,69 @@ args = ["-y", "github:Saferico/saferico-audit-mcp"]
 
 الجهاز: نواة واحدة على Intel Xeon 6975P-C، ذاكرة 2 جيجابايت، Linux 7.3.4، Node 22.24.0. أول فحص في عملية جديدة ينزّل حزمة المحرك ويتحقق منها أيضًا؛ ذلك الطلب ليس ضمن الأرقام أعلاه، وهو أبطأ ما تفعله الأداة.
 
+## كيف يعمل
+
+المخطط أدناه مولَّد من شجرة الوحدات بواسطة `docs/gen-architecture.mjs`: العُقد هي ملفات هذا المستودع والأسهم هي الاستيرادات الموجودة فعلًا بينها. والمخطط نفسه، مع عدد أسطر كل وحدة، في [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+```mermaid
+flowchart TD
+  subgraph bin["bin"]
+    bin_server_mjs["server.mjs"]
+  end
+  subgraph lib["lib"]
+    lib_brief_mjs["brief.mjs"]
+    lib_catalog_mjs["catalog.mjs"]
+    lib_cli_mjs["cli.mjs"]
+    lib_confidence_mjs["confidence.mjs"]
+    lib_diff_mjs["diff.mjs"]
+    lib_export_mjs["export.mjs"]
+    lib_outline_mjs["outline.mjs"]
+    lib_precision_mjs["precision.mjs"]
+    lib_prompts_mjs["prompts.mjs"]
+    lib_protocol_mjs["protocol.mjs"]
+    lib_snippet_mjs["snippet.mjs"]
+    lib_sourcify_mjs["sourcify.mjs"]
+    lib_store_mjs["store.mjs"]
+    lib_suppress_mjs["suppress.mjs"]
+    lib_text_mjs["text.mjs"]
+    lib_tools_mjs["tools.mjs"]
+    lib_triage_mjs["triage.mjs"]
+    lib_verify_mjs["verify.mjs"]
+  end
+  subgraph scripts["scripts"]
+    scripts_demo_mjs["demo.mjs"]
+    scripts_render_screenshots_mjs["render-screenshots.mjs"]
+  end
+  bin_server_mjs --> lib_protocol_mjs
+  bin_server_mjs --> lib_tools_mjs
+  bin_server_mjs --> lib_brief_mjs
+  bin_server_mjs --> lib_cli_mjs
+  lib_catalog_mjs --> lib_text_mjs
+  lib_cli_mjs --> lib_tools_mjs
+  lib_export_mjs --> lib_snippet_mjs
+  lib_export_mjs --> lib_brief_mjs
+  lib_prompts_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_tools_mjs
+  lib_protocol_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_prompts_mjs
+  lib_store_mjs --> lib_text_mjs
+  lib_suppress_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_precision_mjs
+  lib_tools_mjs --> lib_store_mjs
+  lib_tools_mjs --> lib_snippet_mjs
+  lib_tools_mjs --> lib_triage_mjs
+  lib_tools_mjs --> lib_verify_mjs
+  lib_tools_mjs --> lib_brief_mjs
+  lib_tools_mjs --> lib_catalog_mjs
+  lib_tools_mjs --> lib_confidence_mjs
+  lib_tools_mjs --> lib_diff_mjs
+  lib_tools_mjs --> lib_suppress_mjs
+  lib_tools_mjs --> lib_outline_mjs
+  lib_tools_mjs --> lib_export_mjs
+  lib_tools_mjs --> lib_sourcify_mjs
+```
+
 ## البنية
 
 عملية واحدة، اعتماد واحد، بلا خطوة بناء. المحرك يقوم بالتحليل؛ وهذا المستودع هو الحلقة حوله.
@@ -162,6 +225,8 @@ bench/                15 عقدًا موسومًا والسكربت الذي ي�
 - [ ] حفظ سجل الفحوص على القرص كي يقارن التحقق بفحص من الأسبوع الماضي
 - [ ] ملف مرجعي في المستودع كي تُبوِّب قاعدة كود قديمة النتائج الجديدة فقط
 - [ ] نتائج منظمة لأشهر أشكال منطق العمل، بالصدق نفسه عن الثقة
+
+دليل أطول — بداية سريعة، ومثال عملي، والأسئلة الشائعة، وحل المشكلات — في [docs/GUIDE.md](docs/GUIDE.md).
 
 ## المساهمة
 

@@ -1,10 +1,10 @@
 # saferico-audit-mcp
 
-[English](README.md) · [العربية](README.ar.md) · **中文** · [Español](README.es.md)
+[English](README.md) · [العربية](README.ar.md) · **中文** · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (BR)](README.pt-BR.md)
 
 **给 AI 编程代理的免费 Solidity 审计闭环：画出攻击面、扫描、排序、修复、验证修复、记录误报、导出 SARIF —— 检测引擎运行在你自己的机器上。**
 
-![version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+[![version](https://img.shields.io/badge/version-0.3.0-2ea44f)](https://github.com/Saferico/saferico-audit-mcp/releases/tag/v0.3.0)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
 ![tests](https://img.shields.io/badge/tests-117%20passing-2ea44f)
@@ -114,6 +114,69 @@ args = ["-y", "github:Saferico/saferico-audit-mcp"]
 
 机器：1 个 vCPU（Intel Xeon 6975P-C），2 GB 内存，Linux 7.3.4，Node 22.24.0。新进程的第一次扫描还会下载并校验引擎包；那次请求不在上表里，它是这个工具做过的最慢的事。
 
+## 工作原理
+
+下图由 `docs/gen-architecture.mjs` 从模块树生成：节点是本仓库的文件，箭头是它们之间真实存在的引用。同一张图连同每个模块的行数在 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+```mermaid
+flowchart TD
+  subgraph bin["bin"]
+    bin_server_mjs["server.mjs"]
+  end
+  subgraph lib["lib"]
+    lib_brief_mjs["brief.mjs"]
+    lib_catalog_mjs["catalog.mjs"]
+    lib_cli_mjs["cli.mjs"]
+    lib_confidence_mjs["confidence.mjs"]
+    lib_diff_mjs["diff.mjs"]
+    lib_export_mjs["export.mjs"]
+    lib_outline_mjs["outline.mjs"]
+    lib_precision_mjs["precision.mjs"]
+    lib_prompts_mjs["prompts.mjs"]
+    lib_protocol_mjs["protocol.mjs"]
+    lib_snippet_mjs["snippet.mjs"]
+    lib_sourcify_mjs["sourcify.mjs"]
+    lib_store_mjs["store.mjs"]
+    lib_suppress_mjs["suppress.mjs"]
+    lib_text_mjs["text.mjs"]
+    lib_tools_mjs["tools.mjs"]
+    lib_triage_mjs["triage.mjs"]
+    lib_verify_mjs["verify.mjs"]
+  end
+  subgraph scripts["scripts"]
+    scripts_demo_mjs["demo.mjs"]
+    scripts_render_screenshots_mjs["render-screenshots.mjs"]
+  end
+  bin_server_mjs --> lib_protocol_mjs
+  bin_server_mjs --> lib_tools_mjs
+  bin_server_mjs --> lib_brief_mjs
+  bin_server_mjs --> lib_cli_mjs
+  lib_catalog_mjs --> lib_text_mjs
+  lib_cli_mjs --> lib_tools_mjs
+  lib_export_mjs --> lib_snippet_mjs
+  lib_export_mjs --> lib_brief_mjs
+  lib_prompts_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_tools_mjs
+  lib_protocol_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_prompts_mjs
+  lib_store_mjs --> lib_text_mjs
+  lib_suppress_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_precision_mjs
+  lib_tools_mjs --> lib_store_mjs
+  lib_tools_mjs --> lib_snippet_mjs
+  lib_tools_mjs --> lib_triage_mjs
+  lib_tools_mjs --> lib_verify_mjs
+  lib_tools_mjs --> lib_brief_mjs
+  lib_tools_mjs --> lib_catalog_mjs
+  lib_tools_mjs --> lib_confidence_mjs
+  lib_tools_mjs --> lib_diff_mjs
+  lib_tools_mjs --> lib_suppress_mjs
+  lib_tools_mjs --> lib_outline_mjs
+  lib_tools_mjs --> lib_export_mjs
+  lib_tools_mjs --> lib_sourcify_mjs
+```
+
 ## 架构
 
 一个进程，一个依赖，没有构建步骤。引擎负责分析；这个仓库是围绕它的闭环。
@@ -162,6 +225,8 @@ bench/                15 个已标注合约与测量召回率的脚本
 - [ ] 把扫描历史写到磁盘，让验证能和上周的扫描比较
 - [ ] 仓库里的基线文件，让老代码库只对新发现设闸门
 - [ ] 为最常见的业务逻辑形态提供结构化发现，并保持同样诚实的置信说明
+
+更长的指南——快速开始、一个完整示例、常见问题和故障排查——在 [docs/GUIDE.md](docs/GUIDE.md)。
 
 ## 贡献
 

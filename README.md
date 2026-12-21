@@ -1,10 +1,10 @@
 # saferico-audit-mcp
 
-**English** · [العربية](README.ar.md) · [中文](README.zh-CN.md) · [Español](README.es.md)
+**English** · [العربية](README.ar.md) · [中文](README.zh-CN.md) · [Español](README.es.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (BR)](README.pt-BR.md)
 
 **A free Solidity audit loop for AI coding agents: map the attack surface, scan, triage, fix, verify the fix, record the false positives, export SARIF — with the detector engine running on your machine.**
 
-![version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+[![version](https://img.shields.io/badge/version-0.3.0-2ea44f)](https://github.com/Saferico/saferico-audit-mcp/releases/tag/v0.3.0)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
 ![tests](https://img.shields.io/badge/tests-117%20passing-2ea44f)
@@ -114,6 +114,69 @@ Every number below was measured on this tree, on the machine named under the tab
 
 Machine: one vCPU on an Intel Xeon 6975P-C, 2 GB RAM, Linux 7.3.4, Node 22.24.0. The first scan of a fresh process also downloads and verifies the engine bundle; that request is not in the numbers above, and it is the slowest thing the tool ever does.
 
+## How it works
+
+The diagram below is generated from the module tree by `docs/gen-architecture.mjs`: the nodes are the files in this repository and the arrows are the imports that actually exist between them. The same graph, with a line count per module, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+```mermaid
+flowchart TD
+  subgraph bin["bin"]
+    bin_server_mjs["server.mjs"]
+  end
+  subgraph lib["lib"]
+    lib_brief_mjs["brief.mjs"]
+    lib_catalog_mjs["catalog.mjs"]
+    lib_cli_mjs["cli.mjs"]
+    lib_confidence_mjs["confidence.mjs"]
+    lib_diff_mjs["diff.mjs"]
+    lib_export_mjs["export.mjs"]
+    lib_outline_mjs["outline.mjs"]
+    lib_precision_mjs["precision.mjs"]
+    lib_prompts_mjs["prompts.mjs"]
+    lib_protocol_mjs["protocol.mjs"]
+    lib_snippet_mjs["snippet.mjs"]
+    lib_sourcify_mjs["sourcify.mjs"]
+    lib_store_mjs["store.mjs"]
+    lib_suppress_mjs["suppress.mjs"]
+    lib_text_mjs["text.mjs"]
+    lib_tools_mjs["tools.mjs"]
+    lib_triage_mjs["triage.mjs"]
+    lib_verify_mjs["verify.mjs"]
+  end
+  subgraph scripts["scripts"]
+    scripts_demo_mjs["demo.mjs"]
+    scripts_render_screenshots_mjs["render-screenshots.mjs"]
+  end
+  bin_server_mjs --> lib_protocol_mjs
+  bin_server_mjs --> lib_tools_mjs
+  bin_server_mjs --> lib_brief_mjs
+  bin_server_mjs --> lib_cli_mjs
+  lib_catalog_mjs --> lib_text_mjs
+  lib_cli_mjs --> lib_tools_mjs
+  lib_export_mjs --> lib_snippet_mjs
+  lib_export_mjs --> lib_brief_mjs
+  lib_prompts_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_tools_mjs
+  lib_protocol_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_prompts_mjs
+  lib_store_mjs --> lib_text_mjs
+  lib_suppress_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_precision_mjs
+  lib_tools_mjs --> lib_store_mjs
+  lib_tools_mjs --> lib_snippet_mjs
+  lib_tools_mjs --> lib_triage_mjs
+  lib_tools_mjs --> lib_verify_mjs
+  lib_tools_mjs --> lib_brief_mjs
+  lib_tools_mjs --> lib_catalog_mjs
+  lib_tools_mjs --> lib_confidence_mjs
+  lib_tools_mjs --> lib_diff_mjs
+  lib_tools_mjs --> lib_suppress_mjs
+  lib_tools_mjs --> lib_outline_mjs
+  lib_tools_mjs --> lib_export_mjs
+  lib_tools_mjs --> lib_sourcify_mjs
+```
+
 ## Architecture
 
 One process, one dependency, no build step. The engine does the analysis; this repository is the loop around it.
@@ -162,6 +225,8 @@ Nothing below is claimed as done.
 - [ ] Keep a scan history on disk so a verify can compare against a scan from last week
 - [ ] A baseline file in the repository so a legacy codebase can gate only new findings
 - [ ] Structured findings for the most common business-logic shapes, with the same honesty about confidence
+
+A longer guide — quickstart, a worked example, the FAQ and troubleshooting — is in [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Contributing
 

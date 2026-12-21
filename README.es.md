@@ -4,7 +4,7 @@
 
 **Un ciclo de auditoría de Solidity gratuito para agentes de programación con IA: dibuja la superficie de ataque, escanea, prioriza, corrige, verifica la corrección, registra los falsos positivos y exporta SARIF — con el motor de detección corriendo en tu máquina.**
 
-![version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+[![version](https://img.shields.io/badge/version-0.3.0-2ea44f)](https://github.com/Saferico/saferico-audit-mcp/releases/tag/v0.3.0)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
 ![tests](https://img.shields.io/badge/tests-117%20passing-2ea44f)
@@ -114,6 +114,69 @@ Cada cifra de abajo se midió sobre este árbol, en la máquina indicada bajo la
 
 Máquina: una vCPU Intel Xeon 6975P-C, 2 GB de RAM, Linux 7.3.4, Node 22.24.0. El primer escaneo de un proceso nuevo además descarga y verifica el paquete del motor; esa petición no está en las cifras de arriba, y es lo más lento que hace la herramienta.
 
+## Cómo funciona
+
+El diagrama de abajo se genera desde el árbol de módulos con `docs/gen-architecture.mjs`: los nodos son los archivos de este repositorio y las flechas son las importaciones que existen de verdad entre ellos. El mismo grafo, con el número de líneas por módulo, está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+```mermaid
+flowchart TD
+  subgraph bin["bin"]
+    bin_server_mjs["server.mjs"]
+  end
+  subgraph lib["lib"]
+    lib_brief_mjs["brief.mjs"]
+    lib_catalog_mjs["catalog.mjs"]
+    lib_cli_mjs["cli.mjs"]
+    lib_confidence_mjs["confidence.mjs"]
+    lib_diff_mjs["diff.mjs"]
+    lib_export_mjs["export.mjs"]
+    lib_outline_mjs["outline.mjs"]
+    lib_precision_mjs["precision.mjs"]
+    lib_prompts_mjs["prompts.mjs"]
+    lib_protocol_mjs["protocol.mjs"]
+    lib_snippet_mjs["snippet.mjs"]
+    lib_sourcify_mjs["sourcify.mjs"]
+    lib_store_mjs["store.mjs"]
+    lib_suppress_mjs["suppress.mjs"]
+    lib_text_mjs["text.mjs"]
+    lib_tools_mjs["tools.mjs"]
+    lib_triage_mjs["triage.mjs"]
+    lib_verify_mjs["verify.mjs"]
+  end
+  subgraph scripts["scripts"]
+    scripts_demo_mjs["demo.mjs"]
+    scripts_render_screenshots_mjs["render-screenshots.mjs"]
+  end
+  bin_server_mjs --> lib_protocol_mjs
+  bin_server_mjs --> lib_tools_mjs
+  bin_server_mjs --> lib_brief_mjs
+  bin_server_mjs --> lib_cli_mjs
+  lib_catalog_mjs --> lib_text_mjs
+  lib_cli_mjs --> lib_tools_mjs
+  lib_export_mjs --> lib_snippet_mjs
+  lib_export_mjs --> lib_brief_mjs
+  lib_prompts_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_tools_mjs
+  lib_protocol_mjs --> lib_brief_mjs
+  lib_protocol_mjs --> lib_prompts_mjs
+  lib_store_mjs --> lib_text_mjs
+  lib_suppress_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_text_mjs
+  lib_tools_mjs --> lib_precision_mjs
+  lib_tools_mjs --> lib_store_mjs
+  lib_tools_mjs --> lib_snippet_mjs
+  lib_tools_mjs --> lib_triage_mjs
+  lib_tools_mjs --> lib_verify_mjs
+  lib_tools_mjs --> lib_brief_mjs
+  lib_tools_mjs --> lib_catalog_mjs
+  lib_tools_mjs --> lib_confidence_mjs
+  lib_tools_mjs --> lib_diff_mjs
+  lib_tools_mjs --> lib_suppress_mjs
+  lib_tools_mjs --> lib_outline_mjs
+  lib_tools_mjs --> lib_export_mjs
+  lib_tools_mjs --> lib_sourcify_mjs
+```
+
 ## Arquitectura
 
 Un proceso, una dependencia, sin paso de compilación. El motor hace el análisis; este repositorio es el ciclo a su alrededor.
@@ -162,6 +225,8 @@ Nada de lo de abajo se declara hecho.
 - [ ] Guardar el historial de escaneos en disco para que una verificación compare con un escaneo de la semana pasada
 - [ ] Un archivo de línea base en el repositorio para que un código heredado solo bloquee hallazgos nuevos
 - [ ] Hallazgos estructurados para las formas de lógica de negocio más comunes, con la misma honestidad sobre la confianza
+
+Una guía más larga — inicio rápido, un ejemplo trabajado, las preguntas frecuentes y la resolución de problemas — está en [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Contribuir
 
