@@ -14,6 +14,7 @@
 ![A live MCP session against this server: the client starts it on stdio, asks for the attack surface of examples/token, scans it, gets a triage plan, opens one finding with its code, then re-scans the fixed contract and gets the before and after counts](docs/hero.gif)
 
 [▶ demo.mp4](docs/demo.mp4) · 21.5 s · 1100x700 · H.264 · no audio
+[⚖ Comparison with the alternatives](docs/COMPARISON.md)
 
 *Recorded from a live session, not mocked up: the client speaks MCP over stdio to `bin/server.mjs` in this repository and every value in the frames is a response it received.*
 

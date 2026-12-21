@@ -14,6 +14,7 @@
 ![Una sesión MCP real contra este servidor: el cliente lo arranca en stdio, pide la superficie de ataque de examples/token, lo escanea, recibe un plan priorizado, abre un hallazgo con su código y vuelve a escanear el contrato corregido para obtener las cifras de antes y después](docs/hero.gif)
 
 [▶ demo.mp4](docs/demo.mp4) · 21.5 s · 1100x700 · H.264 · no audio
+[⚖ Comparación con las alternativas](docs/COMPARISON.md)
 
 *Grabado de una sesión real, no de una maqueta: el cliente habla MCP por stdio con `bin/server.mjs` de este repositorio y cada valor de los fotogramas es una respuesta que recibió.*
 
