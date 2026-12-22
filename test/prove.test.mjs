@@ -129,7 +129,7 @@ test("saferico_prove records each verdict and every export shows it", async () =
     process.env.FAKE_FORGE = "fail";
     const q = await callTool("saferico_poc", { scan_id: scan.scan_id, finding: mint.finding, run: true }, ctx);
     assert.equal(q.proof.verdict, "not_reproduced");
-    assert.equal(q.proof.detail, "an outsider minted to themselves");
+    assert.equal(q.proof.detail, "not owner");
     process.env.FAKE_FORGE = "compile";
     const c = await callTool("saferico_poc", { scan_id: scan.scan_id, finding: mint.finding, run: true }, ctx);
     assert.equal(c.proof.verdict, "compile_error");

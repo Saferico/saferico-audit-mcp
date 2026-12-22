@@ -85,8 +85,9 @@ Requisitos: Node 18 ou superior. O primeiro escaneamento baixa o motor de [safer
 
 | | O quê | Detalhe |
 | --- | --- | --- |
-| 🧭 | **19 ferramentas** | Escanear uma pasta, uma string de Solidity ou um contrato publicado; mapear a superfície de ataque; priorizar; ler um achado ou folhear muitos; descartar com motivo; verificar uma correção; escrever um teste de exploração; consultar varreduras anteriores; exportar; escrever o resumo; navegar o catálogo; comparar uma branch; produzir SARIF. |
+| 🧭 | **20 ferramentas** | Escanear uma pasta, uma string de Solidity ou um contrato publicado; mapear a superfície de ataque; priorizar; ler um achado ou folhear muitos; descartar com motivo; verificar uma correção; escrever um teste de exploração; consultar varreduras anteriores; exportar; escrever o resumo; navegar o catálogo; comparar uma branch; produzir SARIF. |
 | 🧪 | **Um teste de exploração por achado** | `saferico_prove` escreve e executa um teste Foundry por achado e marca como **provado** o que o ataque confirma: 12 classes de ataque, as 12 falhas plantadas do benchmark provadas e nenhuma das 8 cópias corrigidas. |
+| 🩹 | **Correções verificadas** | `saferico_fix` escreve o patch e confirma com Foundry que o ataque falha e que a função continua funcionando: 8 de 8 no benchmark. |
 | 🔁 | **Segue proxies** | A varredura por endereço analisa a implementação por trás de um proxy. |
 | 📄 | **Relatório HTML e comentário no PR** | Uma página sem script para o cliente, e um comentário atualizado a cada push. |
 | 🎯 | **O ciclo, não só o escaneamento** | A priorização ordena por risco removido por correção, a verificação responde corrigido / ainda presente / introduzido, e um achado descartado sai do portão mas fica em todos os relatórios com seu motivo. |
@@ -107,7 +108,7 @@ Cada número abaixo foi medido nesta árvore, na máquina indicada sob a tabela.
 
 | O quê | Número | Como foi medido |
 | --- | --- | --- |
-| Início a frio até pronto | **52 ms** (mediana de 5) | `node bin/server.mjs` foi iniciado e o cronômetro parado na primeira linha de stderr (`ready: 19 tools…`) |
+| Início a frio até pronto | **52 ms** (mediana de 5) | `node bin/server.mjs` foi iniciado e o cronômetro parado na primeira linha de stderr (`ready: 20 tools…`) |
 | Início do CLI, motor em cache | **56 ms** (mediana de 5) | `node bin/server.mjs --version`, tempo de relógio |
 | Escaneamento de `examples/vault` (2 contratos, 30 achados) | **397 ms** (mediana de 5) | `node bin/server.mjs scan examples/vault`, tempo de relógio, motor em cache |
 | Escaneamento de `examples/token` (1 contrato, 8 achados) | **410 ms** (mediana de 5) | o mesmo comando no exemplo menor |

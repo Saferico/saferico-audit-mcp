@@ -7,7 +7,7 @@
 [![version](https://img.shields.io/badge/version-0.4.0-2ea44f)](CHANGELOG.md)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
-![tests](https://img.shields.io/badge/tests-148%20passing-2ea44f)
+![tests](https://img.shields.io/badge/tests-156%20passing-2ea44f)
 ![dependencies](https://img.shields.io/badge/runtime%20dependencies-1-2ea44f)
 ![MCP](https://img.shields.io/badge/MCP-2025--06--18-6e40c9)
 
@@ -85,8 +85,9 @@ Requirements: Node 18 or newer. The first scan downloads the detector engine fro
 
 | | What | Detail |
 | --- | --- | --- |
-| 🧭 | **19 tools** | Scan a directory, a string of Solidity, or a deployed contract; map the attack surface; triage; read one finding or page through many; dismiss with a reason; verify a fix; write an exploit test and prove findings with it; look up past scans; export; write the brief; browse the catalogue; diff a branch; produce SARIF. |
-| 🧪 | **Findings proven, not just reported** | `saferico_prove` (or `prove <path>`) writes a Foundry exploit test for each finding, runs it, and marks the finding **proven** when the attack worked. Twelve attack classes are built from the source: reentrancy, tx.origin phishing, unchecked calls, delegatecall, weak randomness, selfdestruct, unbounded loops, spot-price oracles, signature replay, division before multiplication, pre-0.8 overflow and missing access control, with a working ERC-20 when the contract holds one. On the benchmark, all 12 planted flaws are proven and none of the 8 fixed copies is. An attack that does not work is reported as *not reproduced*, the strongest false-positive signal there is. Proofs show in SARIF, Markdown and HTML. `saferico_poc` writes one test to keep in your repository. |
+| 🧭 | **20 tools** | Scan a directory, a string of Solidity, or a deployed contract; map the attack surface; triage; read one finding or page through many; dismiss with a reason; verify a fix; write an exploit test and prove findings with it; fix a finding and prove the fix; look up past scans; export; write the brief; browse the catalogue; diff a branch; produce SARIF. |
+| 🧪 | **Findings proven, not just reported** | `saferico_prove` (or `prove <path>`) writes a Foundry exploit test for each finding, runs it, and marks the finding **proven** when the attack worked. Twelve attack classes are built from the source: reentrancy, tx.origin phishing, unchecked calls, delegatecall, weak randomness, selfdestruct, unbounded loops, spot-price oracles, signature replay, division before multiplication, pre-0.8 overflow and missing access control, with a working ERC-20 when the contract holds one. On the benchmark, all 12 planted flaws are proven and none of the 8 fixed copies is. An attack that does not work is reported as *not reproduced*, the strongest false-positive signal there is. Proofs show in SARIF, Markdown and HTML. `saferico_poc` writes one test to keep in your repository. Inside a Foundry project the proof uses its own remappings, libraries and compiler settings, so contracts that import OpenZeppelin compile as they do there. |
+| 🩹 | **Fixes that are proven to work** | `saferico_fix` (or `fix <path> --finding F1`) writes the patch and checks it twice with Foundry: the attack must work on the original and fail on the patch, and a second test checks that the owner, or an honest user, can still use the function. Mechanical fixes cover missing access control (the contract's own `onlyOwner` when it has one), selfdestruct, delegatecall, tx.origin, unchecked calls, reentrancy, pre-0.8 overflow and division before multiplication; the rest get guidance, because the fix is a design decision. On the benchmark, 8 of 8 patches verify. It writes the file only with `--write`, and only when the fix verified. |
 | 🔁 | **Proxies followed** | `saferico_scan_address` reads Sourcify's proxy resolution and scans the implementation behind a proxy, since that is the code that holds the money. It says which address it scanned. |
 | 🗂️ | **Scans survive a restart** | Every scan is saved on your machine (`~/.cache/saferico-audit-mcp/scans`, owner-only permissions, the newest 100). `saferico_history` lists them, and a history id works anywhere a `scan_id` does, so `verify_fix` can compare against last week. `SAFERICO_HISTORY=off` turns it off. |
 | 🎯 | **The loop, not just the scan** | Triage orders by risk removed per fix, verify answers fixed / still present / introduced, and a dismissed finding leaves the gate but stays in every report with its reason. |
@@ -109,13 +110,13 @@ Every number below was measured on this tree, on the machine named under the tab
 
 | What | Number | How it was measured |
 | --- | --- | --- |
-| Cold start to ready | **52 ms** (median of 5) | spawned `node bin/server.mjs` and stopped the timer when its first stderr line (`ready: 19 tools…`) arrived |
+| Cold start to ready | **52 ms** (median of 5) | spawned `node bin/server.mjs` and stopped the timer when its first stderr line (`ready: 20 tools…`) arrived |
 | CLI start, engine already cached | **56 ms** (median of 5) | `node bin/server.mjs --version`, wall clock |
 | Scan, `examples/vault` (2 contracts, 30 findings) | **397 ms** (median of 5) | `node bin/server.mjs scan examples/vault`, wall clock, engine cached |
 | Scan, `examples/token` (1 contract, 8 findings) | **410 ms** (median of 5) | same command against the smaller example |
 | Outline, no engine needed | **61 ms** (median of 5) | `node bin/server.mjs outline examples/vault` |
-| Test suite | **148 tests** | `node --test`; 4 need the network and 1 needs Foundry, and those skip without it |
-| Exploit tests | **12 of 12 planted flaws proven**, **0 of 8 fixed copies** wrongly proven | `npm run prove-bench` with Foundry 1.5.1: each test is generated from the source, compiled and run; the CI `live` job runs it on every change |
+| Test suite | **156 tests** | `node --test`; 4 need the network and 3 need Foundry, and those skip without it |
+| Exploit tests | **12 of 12 planted flaws proven**, **0 of 8 fixed copies** wrongly proven, **8 of 8 automatic fixes verified** | `npm run prove-bench` with Foundry 1.5.1: each test is generated from the source, compiled and run; the CI `live` job runs it on every change |
 | Benchmark corpus (15 contracts) | **10 of 12 planted flaws caught**, 10 findings on the 3 clean contracts, 51 findings in total | `npm run bench`, which rewrites `bench/results.json`; the case-by-case table is [bench/RESULTS.md](bench/RESULTS.md) |
 | Reports for the vault example | **47,465 bytes SARIF**, 24,983 bytes Markdown | `ls -l` after `scan examples/vault --sarif … --markdown …` |
 | Code | **3,980 lines** in `lib/`, 84 in `bin/` and `server.mjs`, 1,605 of tests, 481 of scripts and benchmark | `wc -l` over each |
@@ -193,7 +194,7 @@ One process, one dependency, no build step. The engine does the analysis; this r
 ```
 bin/server.mjs        stdio MCP server, and the CLI entry point
 lib/protocol.mjs      JSON-RPC framing, initialize, tools/list, tools/call, prompts
-lib/tools.mjs         the 19 tools and their argument schemas
+lib/tools.mjs         the 20 tools and their argument schemas
 lib/engine.mjs        engine bundle fetch, SHA-256 verification, version pinning
 lib/outline.mjs       the attack surface: contracts, functions, entry points, call graph
 lib/triage.mjs        findings grouped by cause, ranked by risk removed per fix
@@ -207,7 +208,7 @@ lib/diff.mjs          which files changed, and what was not scanned
 lib/snippet.mjs       the code around a finding, from the scan-time snapshot
 lib/catalog.mjs       the 203-class catalogue
 lib/sourcify.mjs      verified source for a deployed address
-test/                 148 tests; the loop runs against a stand-in engine
+test/                 156 tests; the loop runs against a stand-in engine
 bench/                15 labelled contracts and the script that measures recall
 ```
 
@@ -234,6 +235,7 @@ Nothing below is claimed as done.
 - [ ] Exercise the Slither cross-check against a real install and publish the agreement numbers (the `live` CI job now runs it on every pull request and writes the result to the job summary)
 - [x] Keep a scan history on disk so a verify can compare against a scan from last week (0.5.0)
 - [x] Prove findings with generated Foundry exploit tests (`saferico_prove`, 0.6.0)
+- [x] Patch a finding and prove the patch stops the attack (`saferico_fix`, 0.7.0)
 - [x] A baseline file in the repository so a legacy codebase can gate only new findings (`scan --write-baseline`, 0.4.0)
 - [ ] Structured findings for the most common business-logic shapes, with the same honesty about confidence
 
@@ -243,7 +245,7 @@ A longer guide — quickstart, a worked example, the FAQ and troubleshooting —
 
 ```bash
 npm install
-npm test        # 148 tests
+npm test        # 156 tests
 npm run bench   # the corpus; rewrites bench/results.json
 ```
 

@@ -20,7 +20,7 @@ const argv = process.argv.slice(2);
 
 /* Subcommands run the same tools from a terminal or a CI job, then exit with
    the gate's verdict. They write to stdout freely: no protocol is running. */
-if (["scan", "diff", "brief", "outline", "detectors", "poc", "prove"].includes(argv[0])) {
+if (["scan", "diff", "brief", "outline", "detectors", "poc", "prove", "fix"].includes(argv[0])) {
   const { runCli } = await import("../lib/cli.mjs");
   try {
     process.exitCode = await runCli(argv[0], argv.slice(1));
@@ -59,7 +59,8 @@ if (has("help") || has("h")) {
     `  saferico-audit-mcp detectors [query]  search the vulnerability catalogue\n` +
     `  saferico-audit-mcp poc <path> --finding F1 [--out test/F1.t.sol] [--run]   a Foundry exploit test for one finding
   saferico-audit-mcp prove <path> [--max 10] [--min-severity low] [--html out.html]
-                                     run an exploit test per finding with Foundry; exits 1 if any is proven\n` +
+                                     run an exploit test per finding with Foundry; exits 1 if any is proven
+  saferico-audit-mcp fix <path> --finding F1 [--write]   patch a finding and prove the attack no longer works\n` +
     `  saferico-audit-mcp outline <path>  map contracts and the entry points anyone can call\n` +
     `  saferico-audit-mcp --print-tools   print the tool names and schemas as JSON\n` +
     `  saferico-audit-mcp --version       print the version\n\n` +

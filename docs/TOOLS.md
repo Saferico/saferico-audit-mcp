@@ -327,6 +327,32 @@ The project holds only the finding's file and what it imports, maps `forge-std` 
 
 ---
 
+## `saferico_fix`
+
+Patch a finding, and prove the patch.
+
+| Input | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `scan_id` | string | yes | From any scan tool, or a history id. |
+| `finding` | string | yes | `F1`, or a detector id. |
+| `verify` | boolean | no | Default `true`: run the checks with Foundry. |
+| `write` | boolean | no | Apply the patch to the file, only when it verified and the file is unchanged since the scan. |
+
+Returns the patch as a unified diff, what it changes in plain words, and the verification:
+
+| Verdict | Meaning |
+| --- | --- |
+| `verified` | The attack worked on the original, fails on the patch, and the legitimate use still works. |
+| `verified_attack_only` | The attack is stopped; there was no legitimate-use test to run for this class. Run your own tests. |
+| `attack_still_works` | The patch does not stop the attack. |
+| `fix_breaks_function` | The patch stops the attack and the legitimate use with it. |
+| `patch_does_not_compile` | The patched code does not compile. |
+| `not_verifiable` | The attack could not be shown on the original, so the patch cannot be checked this way. |
+
+Classes with a mechanical fix: missing access control, selfdestruct and delegatecall (restricted to the owner), tx.origin, unchecked calls, reentrancy, pre-0.8 overflow, division before multiplication. Weak randomness, spot-price oracles, unbounded loops and signature replay return guidance, because their fix is a design decision.
+
+---
+
 ## `saferico_history`
 
 | Input | Type | Required | Meaning |

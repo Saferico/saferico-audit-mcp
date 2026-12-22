@@ -11,6 +11,7 @@
  *   3. Slither as a second engine, when the machine has it or may install it
  *   4. Foundry, compiling and running the exploit test saferico_poc writes
  *   5. saferico_prove over the real engine's findings on bench/, planted and clean
+ *   6. a real Foundry project with OpenZeppelin: prove a finding and verify its fix
  *
  * It prints what happened and writes the same lines to the GitHub job summary.
  * A service that cannot be reached is reported as unreachable, not as a pass.
@@ -162,6 +163,60 @@ else {
     say(`- findings on the 3 clean contracts that a test "proved": **${cleanProven.length}** (${onClean.filter((r) => r.verdict === "not_reproduced").length} were run and not reproduced)`);
     if (cleanProven.length) { problems += 1; say("  - PROBLEM: a clean contract was proven exploitable"); for (const r of cleanProven) say(`    - ${r.finding} ${r.detector} ${r.title}`); }
     for (const r of p.results.filter((x) => x.verdict === "compile_error").slice(0, 5)) say(`  - did not compile: ${r.finding} ${r.detector} on ${byRef.get(r.finding).file}: ${String(r.detail || "").slice(0, 160)}`);
+  } catch (e) {
+    problems += 1;
+    say(`- PROBLEM: ${String((e && e.message) || e).split("\n")[0]}`);
+  }
+}
+
+say("");
+
+/* 6. A real Foundry project that imports OpenZeppelin. */
+say("### A Foundry project with OpenZeppelin: prove, then fix");
+if (forge.status !== 0 || !engineOk) say("- skipped: needs both Foundry and the engine");
+else {
+  try {
+    const proj = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "saferico-oz-")), "app");
+    const sh = (args) => spawnSync("forge", args, { encoding: "utf8", timeout: 600000 });
+    const init = sh(["init", "--no-git", "--force", proj]);
+    if (init.status !== 0) throw new Error(`forge init: ${(init.stderr || init.stdout).trim().split("\n").pop()}`);
+    const inst = spawnSync("forge", ["install", "OpenZeppelin/openzeppelin-contracts@v5.1.0", "--no-git"], { cwd: proj, encoding: "utf8", timeout: 600000 });
+    if (inst.status !== 0) throw new Error(`forge install: ${(inst.stderr || inst.stdout).trim().split("\n").pop()}`);
+    for (const d of ["src", "test", "script"]) fs.rmSync(path.join(proj, d), { recursive: true, force: true });
+    fs.mkdirSync(path.join(proj, "src"));
+    fs.writeFileSync(path.join(proj, "remappings.txt"), "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/\n");
+    fs.writeFileSync(path.join(proj, "src", "Points.sol"), [
+      "// SPDX-License-Identifier: MIT",
+      "pragma solidity ^0.8.20;",
+      "",
+      'import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";',
+      'import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";',
+      "",
+      "/// A loyalty token whose mint was left open.",
+      'contract Points is ERC20, Ownable {',
+      '    constructor() ERC20("Points", "PTS") Ownable(msg.sender) {}',
+      "",
+      "    function mint(address to, uint256 amount) external {",
+      "        _mint(to, amount);",
+      "    }",
+      "}",
+      "",
+    ].join("\n"));
+    reset(); resetSession();
+    const scan = await callTool("saferico_scan", { path: path.join(proj, "src"), failOn: "none" });
+    const fs6 = get(scan.scan_id).result.findings;
+    const target = fs6.find((f) => f.fn === "mint" && /access|unprotected|privileged/i.test(f.title)) || fs6.find((f) => f.fn === "mint");
+    if (!target) { problems += 1; say(`- PROBLEM: the engine raised nothing on the open mint (${fs6.length} findings)`); }
+    else {
+      const p = await callTool("saferico_prove", { scan_id: scan.scan_id, findings: [target.ref] });
+      const r = p.results[0] || {};
+      say(`- ${target.id} (${target.title}) on Points.mint: **${r.verdict}**${r.detail ? ` (${String(r.detail).slice(0, 120)})` : ""}`);
+      if (r.verdict !== "proven") { problems += 1; say("  - PROBLEM: the open mint was not proven"); if (r.output) { say("```"); say(String(r.output).split("\n").slice(-15).join("\n")); say("```"); } }
+      const fx = await callTool("saferico_fix", { scan_id: scan.scan_id, finding: target.ref });
+      say(`- the fix: ${fx.patched ? (fx.diff.split("\n").filter((l) => /^[+-][^+-]/.test(l)).join(" / ")) : fx.guidance}`);
+      say(`- verification: **${fx.verification ? fx.verification.verdict : "none"}**${fx.verification && fx.verification.blocked_by ? `, the attack now stops at "${fx.verification.blocked_by}"` : ""}`);
+      if (!fx.verification || fx.verification.verdict !== "verified") { problems += 1; say("  - PROBLEM: the fix was not verified"); if (fx.verification && fx.verification.output) { say("```"); say(String(fx.verification.output).split("\n").slice(-15).join("\n")); say("```"); } }
+    }
   } catch (e) {
     problems += 1;
     say(`- PROBLEM: ${String((e && e.message) || e).split("\n")[0]}`);

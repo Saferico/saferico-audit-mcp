@@ -2,6 +2,19 @@
 
 All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers match the badge in the README and the git tags.
 
+## [0.7.0] - 2026-12-23
+
+### Added
+
+- `saferico_fix` and the `fix` command: a patch for one finding, checked twice with Foundry. The exploit test must pass on the original code and fail on the patched code, and a second, generated test checks that the legitimate use still works: the owner can still mint or destroy, an honest user can still deposit and withdraw, a payment to an ordinary account still arrives, the fee is exact. Verdicts: verified, verified for the attack only, the attack still works, the fix breaks the function, the patch does not compile, or not verifiable. Mechanical fixes: owner checks (the contract's own `onlyOwner` when it has one, an owner set to the deployer when it has none, and no patch when it uses role-based access, where the role is a decision), msg.sender for tx.origin, required call results, a reentrancy lock, a balance check before a pre-0.8 subtraction, and multiplication before division. Weak randomness, oracles, unbounded loops and signature replay get guidance instead. The result is a unified diff; `write: true` applies it only when it verified and the file is unchanged since the scan.
+- Proofs inside a Foundry project: when the scanned folder sits under a `foundry.toml`, the throwaway project takes that project's resolved remappings, libraries, solc, EVM version and optimizer settings, copies its source tree and links its `lib/` and `node_modules/`, so contracts that import OpenZeppelin or anything else compile as they do there. The live CI job builds such a project with OpenZeppelin 5.1, proves an open `mint` and verifies its fix.
+- `npm run prove-bench` also checks every automatic fix: 8 of 8 verify on the benchmark.
+- Contracts that inherit ERC-20 or ERC-721 are recognised as having `balanceOf`, so an open mint on an OpenZeppelin token is proven, not left as a scaffold.
+
+### Fixed
+
+- The scan snapshot of every source file went through the punctuation clean-up meant for the engine's prose: dashes in comments were rewritten and spaces before `;`, `,`, `.` and `:` were removed. Findings, exploit tests and fixes read slightly different code from the file on disk. Sources, paths and file names are now stored exactly as read.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
