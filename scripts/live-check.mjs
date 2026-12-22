@@ -69,7 +69,7 @@ for (const t of ADDRESSES) {
     sourcifyReached = true;
     sourcifyHits += 1;
     const c = s.counts;
-    say(`- ${t.name} (${t.chain}): ${s.onchain.match || "verified"}, ${s.onchain.files_scanned} file(s) scanned, ${s.onchain.dependencies_skipped} library file(s) skipped, ${c.critical} critical / ${c.high} high / ${c.medium} medium / ${c.low} low / ${c.info} info`);
+    say(`- ${t.name} (${t.chain}): ${s.onchain.match || "verified"}, ${s.onchain.files_scanned} file(s) scanned${s.onchain.deployed_file ? ` from ${s.onchain.deployed_file} and its imports` : ""}, ${s.onchain.files_not_in_deployed_contract || 0} not part of the deployed contract, ${s.onchain.dependencies_skipped} library file(s) skipped, ${c.critical} critical / ${c.high} high / ${c.medium} medium / ${c.low} low / ${c.info} info`);
     if (s.onchain.files_scanned < 1) { problems += 1; say("  - PROBLEM: nothing was scanned"); }
   } catch (e) {
     const msg = String((e && e.message) || e).split("\n")[0];

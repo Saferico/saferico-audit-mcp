@@ -21,6 +21,7 @@ All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog]
 ### Added
 
 - A baseline: `scan --write-baseline` (or `saferico_export` with `format: "baseline"`) records the findings that are open now in `.saferico-baseline.json`. Later scans and diffs fail only on new findings; the old ones stay in every report, SARIF included, marked *pre-existing*. `--no-baseline` / `useBaseline: false` turns it off.
+- `saferico_scan_address` scans only the deployed contract's own file and what it imports. A verification carries every file the compiler saw, and on Uniswap's V3 Factory that was 357 files, tests and periphery included, so the scan reported findings in code that is not deployed at that address. `allSources: true` keeps the old behaviour.
 - `useIgnoreFile`, `useBaseline` and `raw` on `saferico_scan_diff`, and `--no-ignore-file`, `--no-baseline`, `--raw` on the `diff` command.
 - A `live` CI job that runs the real engine over `bench/`, scans five well-known verified mainnet contracts through Sourcify, and runs the Slither cross-check, with the results in the job summary.
 - `docs/COMPARISON.md` corrected and extended: AuditAgent has an MCP server and per-line pricing, Slither has Slither-MCP, and the table now covers diff scans, baselines, false positives and deployed contracts.

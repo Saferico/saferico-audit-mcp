@@ -7,7 +7,7 @@
 [![version](https://img.shields.io/badge/version-0.4.0-2ea44f)](CHANGELOG.md)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
-![tests](https://img.shields.io/badge/tests-129%20passing-2ea44f)
+![tests](https://img.shields.io/badge/tests-130%20passing-2ea44f)
 ![dependencies](https://img.shields.io/badge/runtime%20dependencies-1-2ea44f)
 ![MCP](https://img.shields.io/badge/MCP-2025--06--18-6e40c9)
 
@@ -110,7 +110,7 @@ Every number below was measured on this tree, on the machine named under the tab
 | Scan, `examples/vault` (2 contracts, 30 findings) | **397 ms** (median of 5) | `node bin/server.mjs scan examples/vault`, wall clock, engine cached |
 | Scan, `examples/token` (1 contract, 8 findings) | **410 ms** (median of 5) | same command against the smaller example |
 | Outline, no engine needed | **61 ms** (median of 5) | `node bin/server.mjs outline examples/vault` |
-| Test suite | **129 tests** | `node --test`; 4 of them need the network and skip without it |
+| Test suite | **130 tests** | `node --test`; 4 of them need the network and skip without it |
 | Benchmark corpus (15 contracts) | **10 of 12 planted flaws caught**, 10 findings on the 3 clean contracts, 51 findings in total | `npm run bench`, which rewrites `bench/results.json`; the case-by-case table is [bench/RESULTS.md](bench/RESULTS.md) |
 | Reports for the vault example | **47,465 bytes SARIF**, 24,983 bytes Markdown | `ls -l` after `scan examples/vault --sarif … --markdown …` |
 | Code | **3,980 lines** in `lib/`, 84 in `bin/` and `server.mjs`, 1,605 of tests, 481 of scripts and benchmark | `wc -l` over each |
@@ -202,7 +202,7 @@ lib/diff.mjs          which files changed, and what was not scanned
 lib/snippet.mjs       the code around a finding, from the scan-time snapshot
 lib/catalog.mjs       the 203-class catalogue
 lib/sourcify.mjs      verified source for a deployed address
-test/                 129 tests; the loop runs against a stand-in engine
+test/                 130 tests; the loop runs against a stand-in engine
 bench/                15 labelled contracts and the script that measures recall
 ```
 
@@ -237,7 +237,7 @@ A longer guide — quickstart, a worked example, the FAQ and troubleshooting —
 
 ```bash
 npm install
-npm test        # 129 tests
+npm test        # 130 tests
 npm run bench   # the corpus; rewrites bench/results.json
 ```
 

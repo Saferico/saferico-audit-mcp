@@ -6,7 +6,7 @@ Thanks for looking. This is a small server with a strict contract, so the rules 
 
 ```bash
 npm install
-npm test          # 129 tests
+npm test          # 130 tests
 npm run bench     # the 15-contract corpus; rewrites bench/results.json
 node bin/server.mjs scan examples/vault
 ```
