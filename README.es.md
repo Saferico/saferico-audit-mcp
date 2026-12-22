@@ -85,7 +85,10 @@ Requisitos: Node 18 o superior. El primer escaneo descarga el motor desde [safer
 
 | | Qué | Detalle |
 | --- | --- | --- |
-| 🧭 | **16 herramientas** | Escanear una carpeta, una cadena de Solidity o un contrato desplegado; dibujar la superficie de ataque; priorizar; leer un hallazgo o recorrer muchos; descartar con motivo; verificar una corrección; exportar; escribir el informe; recorrer el catálogo; comparar una rama; producir SARIF. |
+| 🧭 | **18 herramientas** | Escanear una carpeta, una cadena de Solidity o un contrato desplegado; dibujar la superficie de ataque; priorizar; leer un hallazgo o recorrer muchos; descartar con motivo; verificar una corrección; escribir un test de explotación; consultar escaneos anteriores; exportar; escribir el informe; recorrer el catálogo; comparar una rama; producir SARIF. |
+| 🧪 | **Un test de explotación por hallazgo** | `saferico_poc` escribe un test de Foundry que despliega el contrato y lo ataca desde una dirección ajena; cuando el efecto es claro, lo comprueba. |
+| 🔁 | **Sigue los proxies** | El escaneo por dirección escanea la implementación detrás de un proxy. |
+| 📄 | **Informe HTML y comentario en el PR** | Una página sin scripts para el cliente, y un comentario que se actualiza en cada push. |
 | 🎯 | **El ciclo, no solo el escaneo** | La priorización ordena por riesgo eliminado por corrección, la verificación responde corregido / sigue presente / introducido, y un hallazgo descartado sale de la puerta pero queda en todos los informes con su motivo. |
 | 🔍 | **201 detectores, 203 clases** | El motor SaferICO, MIT, en local. `saferico_detectors` recorre cada clase con su severidad, SWC y CWE, una explicación llana, una corrección escrita como código y un esbozo de PoC, antes de que nada esté mal. |
 | 🌐 | **Contratos desplegados** | `saferico_scan_address` obtiene el código verificado de [Sourcify](https://sourcify.dev) por cadena y dirección, sin clave de API, y lo escanea como una carpeta. |
@@ -104,7 +107,7 @@ Cada cifra de abajo se midió sobre este árbol, en la máquina indicada bajo la
 
 | Qué | Cifra | Cómo se midió |
 | --- | --- | --- |
-| Arranque en frío hasta listo | **52 ms** (mediana de 5) | se lanzó `node bin/server.mjs` y se paró el cronómetro cuando llegó su primera línea de stderr (`ready: 16 tools…`) |
+| Arranque en frío hasta listo | **52 ms** (mediana de 5) | se lanzó `node bin/server.mjs` y se paró el cronómetro cuando llegó su primera línea de stderr (`ready: 18 tools…`) |
 | Arranque del CLI, motor ya en caché | **56 ms** (mediana de 5) | `node bin/server.mjs --version`, tiempo de reloj |
 | Escaneo de `examples/vault` (2 contratos, 30 hallazgos) | **397 ms** (mediana de 5) | `node bin/server.mjs scan examples/vault`, tiempo de reloj, motor en caché |
 | Escaneo de `examples/token` (1 contrato, 8 hallazgos) | **410 ms** (mediana de 5) | el mismo comando sobre el ejemplo pequeño |

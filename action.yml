@@ -28,6 +28,12 @@ inputs:
   base-ref:
     description: With diff, the ref to compare against. Defaults to the pull request base, or the previous commit on a push.
     default: ""
+  pr-comment:
+    description: On a pull request, post one comment with the findings and update it on every push (needs pull-requests write permission).
+    default: "false"
+  github-token:
+    description: Token for the pull-request comment.
+    default: ${{ github.token }}
 runs:
   using: composite
   steps:
@@ -62,17 +68,25 @@ runs:
 
         if [ "$IN_DIFF" = "true" ] && [ -n "$BASE" ]; then
           git fetch --no-tags --depth=1 origin "$BASE" >/dev/null 2>&1
-          args=(diff --path "$IN_PATH" --base "$BASE" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF")
+          args=(diff --path "$IN_PATH" --base "$BASE" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF" --markdown saferico-report.md --json-out saferico-report.json)
           node "${{ github.action_path }}/bin/server.mjs" "${args[@]}"
+          code=$?
         else
-          args=(scan "$IN_PATH" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF" --markdown saferico-report.md --slither "$IN_SLITHER")
+          args=(scan "$IN_PATH" --fail-on "$IN_FAIL_ON" --sarif "$IN_SARIF" --markdown saferico-report.md --json-out saferico-report.json --slither "$IN_SLITHER")
           if [ -n "$IN_EXCLUDE" ]; then args+=(--exclude "$IN_EXCLUDE"); fi
           node "${{ github.action_path }}/bin/server.mjs" "${args[@]}"
+          code=$?
         fi
-        code=$?
         if [ -f saferico-report.md ]; then cat saferico-report.md >> "$GITHUB_STEP_SUMMARY"; fi
         echo "exit=$code" >> "$GITHUB_OUTPUT"
         exit 0
+    - name: Comment on the pull request
+      if: ${{ inputs.pr-comment == 'true' && github.event_name == 'pull_request' && hashFiles('saferico-report.json') != '' }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        IN_PATH: ${{ inputs.path }}
+      run: node "${{ github.action_path }}/scripts/pr-comment.mjs" saferico-report.json "$IN_PATH"
     - name: Upload SARIF
       if: ${{ inputs.upload-sarif == 'true' && hashFiles(inputs.sarif) != '' }}
       uses: github/codeql-action/upload-sarif@v3

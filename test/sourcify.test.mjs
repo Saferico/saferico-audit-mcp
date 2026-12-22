@@ -125,3 +125,30 @@ test("only the deployed contract's file and its imports are scanned by default",
   assert.equal(all.onchain.files_not_in_deployed_contract, 0);
   assert.ok(all.findings.some((f) => /TestCallee/.test(f.location)));
 });
+
+test("a proxy is followed to its implementation, and says so", async () => {
+  const PROXY = "0x2222222222222222222222222222222222222222";
+  const IMPL = "0x3333333333333333333333333333333333333333";
+  const fetchImpl = mockFetch([
+    [new RegExp(`/v2/contract/1/${PROXY}`), json(200, {
+      match: "exact_match",
+      proxyResolution: { isProxy: true, proxyType: "EIP1967Proxy", implementations: [{ address: IMPL, name: "TokenV2" }, { address: "not-an-address" }] },
+      sources: { "Proxy.sol": { content: "pragma solidity 0.8.24;\ncontract Proxy { fallback() external payable {} }\n" } },
+    })],
+    [new RegExp(`/v2/contract/1/${IMPL}`), json(200, { match: "exact_match", sources: { "TokenV2.sol": { content: TOKEN } } })],
+  ]);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "saferico-proxy-"));
+  reset(); resetSession();
+  const s = await callTool("saferico_scan_address", { address: PROXY }, { engine: fakeEngine(), fetch: fetchImpl, tmpDir });
+  assert.equal(s.onchain.proxy.scanned, "implementation");
+  assert.equal(s.onchain.proxy.implementation, IMPL);
+  assert.equal(s.onchain.proxy.implementations, 1, "a malformed implementation address is dropped");
+  assert.equal(s.onchain.address, IMPL);
+  assert.equal(s.counts.critical, 1);
+  assert.ok(s.warnings.some((w) => /its implementation/.test(w)));
+
+  reset(); resetSession();
+  const shell = await callTool("saferico_scan_address", { address: PROXY, followProxy: false }, { engine: fakeEngine(), fetch: fetchImpl, tmpDir });
+  assert.equal(shell.onchain.address, PROXY);
+  assert.ok(shell.warnings.some((w) => /proxy shell was scanned/.test(w)));
+});

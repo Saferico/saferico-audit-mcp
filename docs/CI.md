@@ -39,6 +39,10 @@ That writes `saferico.sarif` and uploads it, so findings appear in the repositor
 | `diff` | `false` | Audit only the files that changed. `true` on a pull request is the usual setting. |
 | `base-ref` | empty | With `diff`, the ref to compare against. Defaults to the pull request base, or the previous commit on a push. |
 | `engine-version` | `latest` | Pin the engine for a reproducible result. |
+| `pr-comment` | `false` | `true` posts the findings on the pull request as one comment, with a link to each line, and edits that comment on later pushes. Needs `pull-requests: write`. It never fails the job; on a fork, where the token cannot write, it says so in the log and moves on. |
+| `github-token` | `${{ github.token }}` | The token the comment is posted with. |
+
+Every run also writes `saferico-report.md` and `saferico-report.json` next to the SARIF file, for a later step or an artifact upload.
 
 ## The CLI
 
@@ -57,8 +61,11 @@ npx -y github:Saferico/saferico-audit-mcp outline contracts
 | `brief [path]` | Write the audit brief as markdown (`--out`, default `AUDIT-BRIEF.md`). |
 | `outline [path]` | Map the attack surface: entry points, access, call graph. |
 | `detectors [query]` | Browse the vulnerability catalogue. |
+| `poc [path]` | Write a Foundry exploit test for one finding (`--finding`, `--out`). |
 
-`--sarif <file>`, `--markdown <file>` and `--json` work on `scan` and `diff`.
+`--sarif <file>`, `--markdown <file>`, `--html <file>`, `--json-out <file>` and `--json` work on `scan` and `diff`.
+
+`poc <path> --finding F1 --out test/F1.t.sol` scans the path and writes a Foundry test for that finding; `forge test --match-test <name>` runs it.
 
 Exit codes: **0** the gate passed, **1** the gate failed, **2** the command could not run (bad path, engine unreachable, not a git repository).
 

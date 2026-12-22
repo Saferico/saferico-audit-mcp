@@ -11,7 +11,7 @@ cannot exist.
 |---|---|---|---|---|
 | Licence | MIT | AGPL-3.0 (dual licence for commercial use) | Proprietary, cloud service | Proprietary, cloud service |
 | Runs on your machine, offline | Yes, no key, nothing uploaded | Yes, a local Python tool | No, "cloud-based" | No: contracts go up as a ZIP and are scanned remotely |
-| Interface | MCP server over stdio (16 tools, 3 prompts), a CLI and a GitHub Action | CLI and Python API; Slither-MCP adds an MCP server | Web app, CI integrations and API | MCP server (8 tools), web app, CI and API |
+| Interface | MCP server over stdio (18 tools, 3 prompts), a CLI and a GitHub Action | CLI and Python API; Slither-MCP adds an MCP server | Web app, CI integrations and API | MCP server (8 tools), web app, CI and API |
 | Account or payment | None | None | Account; "two free scans upon signing up" | Browser sign-in; credits or a card per scan |
 | Price | Free | Free | From $29.99 on demand for 1,000 LOC | $0.05 per billable line ($100 for a 2,000-line contract), or $149 to $199 a month for Pro; $50 of credit on sign-up |
 | Needs the project to compile | No | Yes | Not stated | Not stated |
@@ -23,6 +23,11 @@ cannot exist.
 | False positives on the record | Inline comments, an ignore file, `saferico_dismiss`; all listed in every report | Triage mode to filter individual results | Not stated | "Finding exclusions" page |
 | Scan a deployed contract | Yes, keyless, from Sourcify | Not described on its README | Not stated on the pages fetched | Not stated |
 | SARIF for code scanning | Yes | Yes | Not stated | Not stated |
+| An exploit test per finding | Yes, `saferico_poc` writes a Foundry test; plain effects are asserted, and CI runs one | Not described | Not described on the pages fetched | Not described on the pages fetched |
+| Follows a proxy to its implementation | Yes, from Sourcify's proxy resolution | Not described | Not stated | Not stated |
+| Findings as a pull-request comment | Yes, one comment, updated in place | Not described | Not stated | CI pull-request scans; the comment format is not described |
+| Client-ready report | One-page HTML, Markdown and JSON, free | Text and JSON output | Not stated on the pages fetched | Not stated on the pages fetched |
+| Past scans kept | On your machine, the newest 100 | Not described | Not stated on the pages fetched | Not stated on the pages fetched |
 
 ## Where saferico-audit-mcp is worse
 
@@ -30,7 +35,9 @@ cannot exist.
   a Python API you can extend. Ours is a fixed detector set behind an MCP interface; for deep manual work, Slither
   is the better instrument.
 - **Team workflow.** SolidityScan is a product with accounts, dashboards and shared reports. We are a local process
-  with files as output; there is no dashboard and no team history.
+  with files as output; history is kept on one machine, and there is no dashboard or shared team view.
+- **Exploit tests.** `saferico_poc` asserts the effect only for the plain cases (an outsider minting or taking
+  ownership). For the rest it writes the attack and leaves the assertion to you, so it is a head start, not a proof.
 - **Report credibility.** Nethermind and SolidityScan sell audits and vetted reports. This server deliberately says
   it is a detector pass, not an audit, and stops at the handoff.
 - **Rule of law for the numbers.** Our detector count is a claim about our own engine and is re-measured in CI; the

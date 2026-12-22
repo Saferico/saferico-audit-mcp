@@ -41,6 +41,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: foundry-rs/foundry-toolchain@v1
       - run: npm ci
       - name: Live checks
         run: node scripts/live-check.mjs

@@ -2,6 +2,22 @@
 
 All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers match the badge in the README and the git tags.
 
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- `saferico_poc` and the `poc` command: a Foundry test for a finding that deploys the contract and attacks it from an outside address. Access control, reentrancy (with a re-entering contract), tx.origin (with a phishing contract), selfdestruct and unchecked calls each get their own shape. An outsider minting to themselves, or taking ownership through `setOwner`, `transferOwnership`, `changeOwner` or `setAdmin`, is asserted outright; anything else leaves the assertion as a marked TODO rather than a test that passes without proving anything. The live CI job compiles and runs one with Foundry against the real engine.
+- `saferico_scan_address` follows proxies. It asks Sourcify for its proxy resolution and scans the implementation, and reports the proxy, its type and the implementation address. `followProxy: false` scans the proxy itself.
+- Scan history: every scan is written to the user cache folder with owner-only permissions and the newest 100 kept. `saferico_history` lists them, and a history id is accepted anywhere a `scan_id` is, including as the baseline of `saferico_verify_fix` after a restart. `SAFERICO_HISTORY_DIR` moves it and `SAFERICO_HISTORY=off` turns it off.
+- An HTML report: `saferico_export` with `format: "html"`, or `--html <file>` on `scan` and `diff`. One self-contained page, every value escaped, no script and nothing loaded from outside.
+- A pull-request comment from the Action: `pr-comment: true` posts the findings with a link to each line at the head commit, and edits the same comment on later pushes. It never fails the job.
+- `--json-out <file>` on `scan` and `diff`, so JSON can sit next to SARIF and HTML in one run.
+
+### Changed
+
+- The engine is saferico-cli 1.3.0, pinned to its commit on GitHub until 1.3.0 is on npm. Its own precision pass now runs inside every scan, and the record of what was dropped says whether the engine or this server dropped it. On the Safe singleton that pass cut criticals from 36 to 2.
+- The diff scan hands the changed files to the engine together with the rest of the project, so a changed contract is read with the contracts it inherits from.
+
 ## [0.4.0] - 2026-12-22
 
 ### Security
