@@ -11,7 +11,7 @@ cannot exist.
 |---|---|---|---|---|
 | Licence | MIT | AGPL-3.0 (dual licence for commercial use) | Proprietary, cloud service | Proprietary, cloud service |
 | Runs on your machine, offline | Yes, no key, nothing uploaded | Yes, a local Python tool | No, "cloud-based" | No: contracts go up as a ZIP and are scanned remotely |
-| Interface | MCP server over stdio (19 tools, 3 prompts), a CLI and a GitHub Action | CLI and Python API; Slither-MCP adds an MCP server | Web app, CI integrations and API | MCP server (8 tools), web app, CI and API |
+| Interface | MCP server over stdio (20 tools, 3 prompts), a CLI and a GitHub Action | CLI and Python API; Slither-MCP adds an MCP server | Web app, CI integrations and API | MCP server (8 tools), web app, CI and API |
 | Account or payment | None | None | Account; "two free scans upon signing up" | Browser sign-in; credits or a card per scan |
 | Price | Free | Free | From $29.99 on demand for 1,000 LOC | $0.05 per billable line ($100 for a 2,000-line contract), or $149 to $199 a month for Pro; $50 of credit on sign-up |
 | Needs the project to compile | No | Yes | Not stated | Not stated |
@@ -24,6 +24,7 @@ cannot exist.
 | Scan a deployed contract | Yes, keyless, from Sourcify | Not described on its README | Not stated on the pages fetched | Not stated |
 | SARIF for code scanning | Yes | Yes | Not stated | Not stated |
 | Findings proven by running an exploit | Yes, `saferico_prove` generates and runs a Foundry test for 12 attack classes; 12 of 12 planted flaws proven, 0 of 8 fixed copies | Not described | Not described on the pages fetched | Not described on the pages fetched |
+| Fixes checked by running the attack again | Yes, `saferico_fix`: the attack must fail on the patch and the function must still work; 8 of 8 on the benchmark | Not described | Not described on the pages fetched | Not described on the pages fetched |
 | Follows a proxy to its implementation | Yes, from Sourcify's proxy resolution | Not described | Not stated | Not stated |
 | Findings as a pull-request comment | Yes, one comment, updated in place | Not described | Not stated | CI pull-request scans; the comment format is not described |
 | Client-ready report | One-page HTML, Markdown and JSON, free | Text and JSON output | Not stated on the pages fetched | Not stated on the pages fetched |
