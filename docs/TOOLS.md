@@ -297,8 +297,33 @@ Write a Foundry test that tries the exploit a finding describes.
 | `output_path` | string | no | Write the test here. Must end in `.t.sol`. Without it the test comes back in the result. |
 | `overwrite` | boolean | no | Replace an existing file. |
 | `import_path` | string | no | How the test imports the contract. By default it is the path from the test to the scanned file. |
+| `run` | boolean | no | Also compile and run the test with Foundry and record the verdict on the scan. |
 
 The test deploys the contract from an `owner` address and attacks it from an `attacker` address that holds no role. Access control, reentrancy, tx.origin, selfdestruct and unchecked calls each get their own attack. When the effect is plain (an outsider minting to themselves, or taking ownership), the test asserts it and `asserts_effect` is `true`: a pass then proves the finding. Otherwise the assertion is a marked TODO, because a test that passes without checking the effect proves nothing. Arguments are filled from their names and types; constructor arguments the contract needs are placeholders to check.
+
+---
+
+## `saferico_prove`
+
+Prove findings by attacking them.
+
+| Input | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `scan_id` | string | yes | From any scan tool, or a history id. |
+| `findings` | string[] | no | Only these refs or detector ids. |
+| `min_severity` | enum | no | Default `low`. |
+| `max` | number | no | Run at most this many tests. Default 10. |
+
+For each finding it writes the exploit test `saferico_poc` would, and when the test asserts a real effect, runs it with Foundry in a throwaway project. Each finding comes back with a verdict:
+
+| Verdict | Meaning |
+| --- | --- |
+| `proven` | The attack ran and its effect happened. The finding is real. |
+| `not_reproduced` | The attack ran and nothing happened. Often a false positive, sometimes a setup the generator could not read, such as a role the contract needs first. |
+| `compile_error` | The contract or the test did not compile on its own, usually an import the throwaway project cannot resolve. Run `saferico_poc` inside your Foundry project instead. |
+| `no_attack` | No attack with a checked effect could be read from the source. Nothing was run. |
+
+The project holds only the finding's file and what it imports, maps `forge-std` to the stand-in in `poc-kit/`, and runs with FFI and file access off. Verdicts are saved on the scan and appear in every export. Needs `forge` on PATH, or `SAFERICO_FORGE` set to it.
 
 ---
 

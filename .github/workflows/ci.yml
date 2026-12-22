@@ -43,5 +43,9 @@ jobs:
           python-version: "3.12"
       - uses: foundry-rs/foundry-toolchain@v1
       - run: npm ci
+      - name: Exploit tests, with Foundry
+        run: |
+          node --test test/prove.test.mjs
+          node scripts/prove-bench.mjs
       - name: Live checks
         run: node scripts/live-check.mjs
