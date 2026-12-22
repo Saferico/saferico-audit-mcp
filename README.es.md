@@ -85,8 +85,8 @@ Requisitos: Node 18 o superior. El primer escaneo descarga el motor desde [safer
 
 | | Qué | Detalle |
 | --- | --- | --- |
-| 🧭 | **18 herramientas** | Escanear una carpeta, una cadena de Solidity o un contrato desplegado; dibujar la superficie de ataque; priorizar; leer un hallazgo o recorrer muchos; descartar con motivo; verificar una corrección; escribir un test de explotación; consultar escaneos anteriores; exportar; escribir el informe; recorrer el catálogo; comparar una rama; producir SARIF. |
-| 🧪 | **Un test de explotación por hallazgo** | `saferico_poc` escribe un test de Foundry que despliega el contrato y lo ataca desde una dirección ajena; cuando el efecto es claro, lo comprueba. |
+| 🧭 | **19 herramientas** | Escanear una carpeta, una cadena de Solidity o un contrato desplegado; dibujar la superficie de ataque; priorizar; leer un hallazgo o recorrer muchos; descartar con motivo; verificar una corrección; escribir un test de explotación; consultar escaneos anteriores; exportar; escribir el informe; recorrer el catálogo; comparar una rama; producir SARIF. |
+| 🧪 | **Un test de explotación por hallazgo** | `saferico_prove` escribe y ejecuta un test de Foundry por hallazgo y marca como **probado** el que el ataque confirma: 12 clases de ataque, los 12 fallos plantados del benchmark probados y ninguna de las 8 copias corregidas. |
 | 🔁 | **Sigue los proxies** | El escaneo por dirección escanea la implementación detrás de un proxy. |
 | 📄 | **Informe HTML y comentario en el PR** | Una página sin scripts para el cliente, y un comentario que se actualiza en cada push. |
 | 🎯 | **El ciclo, no solo el escaneo** | La priorización ordena por riesgo eliminado por corrección, la verificación responde corregido / sigue presente / introducido, y un hallazgo descartado sale de la puerta pero queda en todos los informes con su motivo. |
@@ -107,7 +107,7 @@ Cada cifra de abajo se midió sobre este árbol, en la máquina indicada bajo la
 
 | Qué | Cifra | Cómo se midió |
 | --- | --- | --- |
-| Arranque en frío hasta listo | **52 ms** (mediana de 5) | se lanzó `node bin/server.mjs` y se paró el cronómetro cuando llegó su primera línea de stderr (`ready: 18 tools…`) |
+| Arranque en frío hasta listo | **52 ms** (mediana de 5) | se lanzó `node bin/server.mjs` y se paró el cronómetro cuando llegó su primera línea de stderr (`ready: 19 tools…`) |
 | Arranque del CLI, motor ya en caché | **56 ms** (mediana de 5) | `node bin/server.mjs --version`, tiempo de reloj |
 | Escaneo de `examples/vault` (2 contratos, 30 hallazgos) | **397 ms** (mediana de 5) | `node bin/server.mjs scan examples/vault`, tiempo de reloj, motor en caché |
 | Escaneo de `examples/token` (1 contrato, 8 hallazgos) | **410 ms** (mediana de 5) | el mismo comando sobre el ejemplo pequeño |

@@ -2,6 +2,20 @@
 
 All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers match the badge in the README and the git tags.
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- `saferico_prove` and the `prove` command: for each finding, generate a Foundry exploit test, run it in a throwaway project, and record the verdict on the scan: *proven* (the attack worked), *not reproduced* (it ran and the effect did not happen), *did not compile*, or *no attack* (none could be read from the source). Verdicts are saved with the scan history and shown in SARIF (`properties.proof`, and a prefix on the message), Markdown and HTML.
+- The exploit-test generator now builds twelve attack classes from the source, each with setup and a real assertion: reentrancy (a re-entering contract against a funded bank), tx.origin (a phishing contract the owner calls), unchecked call (a recipient that refuses ether, with the payment recorded as made), delegatecall (attacker code writing the target's storage), weak randomness (choosing the block that wins), selfdestruct, unbounded loop (the list grown until a 30M-gas block cannot run it), spot-price oracle (reserves moved by one swap), signature replay (one signature used twice), division before multiplication (compared with exact arithmetic), pre-0.8 overflow (0 - 1 wrapping) and missing access control (minting, burning, setting owner or fees, taking ether or tokens). A contract that takes an ERC-20 gets a working token, funded into it.
+- `poc-kit/forge-std/Test.sol`: a small stand-in for forge-std, so a proof needs nothing but Foundry: no clone and no network beyond solc. FFI and file access are off in the throwaway project, and the user's own Foundry settings are not read.
+- `saferico_poc` takes `run: true` to run the test it writes.
+- `bench/fixed/`: the planted flaws, fixed. `npm run prove-bench` checks that every planted flaw is proven and that no fixed copy is: today 12 of 12 and 0 of 8. The CI `live` job installs Foundry and runs it, the prove test suite, and `saferico_prove` over the real engine's findings on the benchmark.
+
+### Fixed
+
+- The stand-in engine in the tests used SAFE-0040 for tx.origin. In the real catalogue that id is locked ether (tx.origin is SAFE-0007), so the engine's own precision pass dropped it.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added

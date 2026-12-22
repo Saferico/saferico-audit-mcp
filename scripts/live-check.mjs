@@ -10,6 +10,7 @@
  *   2. Sourcify, for a handful of well-known verified mainnet contracts
  *   3. Slither as a second engine, when the machine has it or may install it
  *   4. Foundry, compiling and running the exploit test saferico_poc writes
+ *   5. saferico_prove over the real engine's findings on bench/, planted and clean
  *
  * It prints what happened and writes the same lines to the GitHub job summary.
  * A service that cannot be reached is reported as unreachable, not as a pass.
@@ -128,6 +129,39 @@ else {
       say(`- ${pick.id} (${pick.title}) on GameToken.mint: ${p.attack} test, ${p.asserts_effect ? "asserts the effect" : "assertion left as a TODO"}, forge: **${passed ? "PASS, the exploit works" : "did not pass"}**`);
       if (!passed) { problems += 1; say("  - PROBLEM: the generated test did not compile or did not pass"); say("```"); say(out.trim().split("\n").slice(-25).join("\n")); say("```"); }
     }
+  } catch (e) {
+    problems += 1;
+    say(`- PROBLEM: ${String((e && e.message) || e).split("\n")[0]}`);
+  }
+}
+
+say("");
+
+/* 5. saferico_prove on what the real engine reports over bench/. */
+say("### saferico_prove on the real engine's findings over bench/");
+if (forge.status !== 0 || !engineOk) say("- skipped: needs both Foundry and the engine");
+else {
+  try {
+    reset(); resetSession();
+    const scan = await callTool("saferico_scan", { path: path.join(root, "bench", "contracts"), failOn: "none" });
+    const p = await callTool("saferico_prove", { scan_id: scan.scan_id, max: 200, min_severity: "info" });
+    const expected = JSON.parse(fs.readFileSync(path.join(root, "bench", "expected.json"), "utf8"));
+    const findings = get(scan.scan_id).result.findings;
+    const byRef = new Map(findings.map((f) => [f.ref, f]));
+    const planted = expected.cases.filter((c) => c.accept.length);
+    const clean = new Set(expected.cases.filter((c) => !c.accept.length).map((c) => c.file));
+    const provenPlanted = planted.filter((c) => p.results.some((r) => r.verdict === "proven" && byRef.get(r.finding).file === c.file && c.accept.includes(r.detector)));
+    const onClean = p.results.filter((r) => clean.has(byRef.get(r.finding).file));
+    const cleanProven = onClean.filter((r) => r.verdict === "proven");
+    say(`- ${p.ran} test(s) run over ${findings.length} findings: ${p.proven} proven, ${p.not_reproduced} not reproduced, ${p.compile_error} did not compile, ${p.no_attack} with no attack to build`);
+    say(`- planted flaws proven from the engine's own findings: **${provenPlanted.length} of ${planted.length}**`);
+    for (const c of planted.filter((x) => !provenPlanted.includes(x))) {
+      const mine = p.results.filter((r) => byRef.get(r.finding).file === c.file && c.accept.includes(r.detector));
+      say(`  - ${c.file}: ${mine.length ? mine.map((r) => `${r.detector} ${r.verdict}${r.detail ? ` (${String(r.detail).slice(0, 80)})` : ""}`).join("; ") : "the engine raised none of the accepted classes"}`);
+    }
+    say(`- findings on the 3 clean contracts that a test "proved": **${cleanProven.length}** (${onClean.filter((r) => r.verdict === "not_reproduced").length} were run and not reproduced)`);
+    if (cleanProven.length) { problems += 1; say("  - PROBLEM: a clean contract was proven exploitable"); for (const r of cleanProven) say(`    - ${r.finding} ${r.detector} ${r.title}`); }
+    for (const r of p.results.filter((x) => x.verdict === "compile_error").slice(0, 5)) say(`  - did not compile: ${r.finding} ${r.detector} on ${byRef.get(r.finding).file}: ${String(r.detail || "").slice(0, 160)}`);
   } catch (e) {
     problems += 1;
     say(`- PROBLEM: ${String((e && e.message) || e).split("\n")[0]}`);

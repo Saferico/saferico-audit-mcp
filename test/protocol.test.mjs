@@ -33,7 +33,7 @@ test("ping is answered", async () => {
 test("tools/list publishes every tool with a schema and a description", async () => {
   const res = await handleMessage(req(3, "tools/list"));
   const tools = res.result.tools;
-  assert.equal(tools.length, 18);
+  assert.equal(tools.length, 19);
   /* Two tools change something: dismiss records a decision in the session,
      export may write a file. Every other tool must say it changes nothing,
      and none of them may claim to be destructive. */

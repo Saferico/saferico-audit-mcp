@@ -61,7 +61,8 @@ npx -y github:Saferico/saferico-audit-mcp outline contracts
 | `brief [path]` | Write the audit brief as markdown (`--out`, default `AUDIT-BRIEF.md`). |
 | `outline [path]` | Map the attack surface: entry points, access, call graph. |
 | `detectors [query]` | Browse the vulnerability catalogue. |
-| `poc [path]` | Write a Foundry exploit test for one finding (`--finding`, `--out`). |
+| `poc [path]` | Write a Foundry exploit test for one finding (`--finding`, `--out`, `--run`). |
+| `prove [path]` | Run an exploit test for each finding and report which are proven (`--max`, `--min-severity`). Exits 1 if any finding is proven. |
 
 `--sarif <file>`, `--markdown <file>`, `--html <file>`, `--json-out <file>` and `--json` work on `scan` and `diff`.
 
