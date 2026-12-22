@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { changedFiles, isRepo, headCommit } from "../lib/diff.mjs";
+import { changedFiles, isRepo, headCommit, checkBase, confineFiles } from "../lib/diff.mjs";
 
 function makeRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "saferico-diff-"));
@@ -76,4 +76,36 @@ test("vendored and fixture contracts are skipped", () => {
 test("a non-repo directory is refused rather than answered with an empty diff", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "saferico-norepo-"));
   assert.throws(() => changedFiles(dir), /not a git repository|fatal/i);
+});
+
+test("a subdirectory root gets paths relative to itself, so the files are found", async () => {
+  const { dir, run } = makeRepo();
+  fs.appendFileSync(path.join(dir, "contracts", "A.sol"), "// change\n");
+  run(["commit", "-qam", "change"]);
+  assert.deepEqual(changedFiles(path.join(dir, "contracts"), { base: "HEAD~1" }), ["A.sol"]);
+  fs.writeFileSync(path.join(dir, "contracts", "New.sol"), "contract N {}\n");
+  assert.deepEqual(changedFiles(path.join(dir, "contracts")).sort(), ["New.sol"]);
+});
+
+test("a base that looks like an option is refused before git sees it", () => {
+  const { dir } = makeRepo();
+  const target = path.join(dir, "written-by-git.txt");
+  for (const bad of [`--output=${target}`, "-p", "a b", "main..dev", "x:y"]) {
+    assert.throws(() => changedFiles(dir, { base: bad }), /is not a git ref/, bad);
+  }
+  assert.equal(fs.existsSync(target), false);
+  assert.equal(fs.readdirSync(dir).some((f) => f.startsWith("written-by-git")), false);
+});
+
+test("an unknown base is an error, never an empty diff that passes", () => {
+  const { dir } = makeRepo();
+  assert.throws(() => changedFiles(dir, { base: "origin/does-not-exist" }), /does not know the ref/);
+  assert.deepEqual(changedFiles(dir, { base: "HEAD" }), []);
+  assert.equal(checkBase(dir, "HEAD"), "HEAD");
+});
+
+test("explicit files are confined to the root and must be Solidity", () => {
+  const { keep, refused } = confineFiles("/repo/contracts", ["A.sol", "./b/B.sol", "../secret.sol", "/etc/x.sol", "notes.txt", "A.sol"]);
+  assert.deepEqual(keep, ["A.sol", "b/B.sol"]);
+  assert.deepEqual(refused, ["../secret.sol", "/etc/x.sol", "notes.txt"]);
 });

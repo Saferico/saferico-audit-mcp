@@ -4,10 +4,10 @@
 
 **A free Solidity audit loop for AI coding agents: map the attack surface, scan, triage, fix, verify the fix, record the false positives, export SARIF — with the detector engine running on your machine.**
 
-[![version](https://img.shields.io/badge/version-0.3.0-2ea44f)](https://github.com/Saferico/saferico-audit-mcp/releases/tag/v0.3.0)
+[![version](https://img.shields.io/badge/version-0.4.0-2ea44f)](CHANGELOG.md)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
-![tests](https://img.shields.io/badge/tests-117%20passing-2ea44f)
+![tests](https://img.shields.io/badge/tests-129%20passing-2ea44f)
 ![dependencies](https://img.shields.io/badge/runtime%20dependencies-1-2ea44f)
 ![MCP](https://img.shields.io/badge/MCP-2025--06--18-6e40c9)
 
@@ -92,6 +92,7 @@ Requirements: Node 18 or newer. The first scan downloads the detector engine fro
 | 🏷️ | **Confidence, honestly** | Every finding carries `located` (the detector named a function or a line) or `file-level` (the pattern is somewhere in the file). That is a localisation grade, not a probability, and the engine does not publish one to invent. |
 | 🙈 | **False positives recorded** | `// saferico-disable-next-line SAFE-0012 -- owner is a 48h timelock`, or `.saferico-ignore.json` with a reason. An entry without a reason is refused, and verify reports a finding that vanished behind a new comment as *suppressed, not fixed*. |
 | 📤 | **SARIF 2.1.0 and Markdown** | For GitHub code scanning, with a fingerprint per finding so the same issue is tracked across edits, plus a Markdown report with the code and a JSON form for anything else. |
+| 📏 | **Gate only what is new** | `scan --write-baseline` records the findings a legacy codebase already has in `.saferico-baseline.json`. Later scans fail only on new ones, and the old ones stay in every report marked *pre-existing*. |
 | 🔀 | **Diff-aware scanning** | `saferico_scan_diff` audits only the files that changed and always says what it did not look at, so a pass on a diff is never mistaken for a clean repository. |
 | 🧩 | **Three MCP prompts** | `saferico-audit-loop`, `saferico-pre-deploy` and `saferico-review-deployed`, which most clients show as slash commands. |
 | 🚦 | **A gate you can put in CI** | Exit codes 0 pass, 1 gate failed, 2 the scan could not run. `slither: "on"` adds Slither as a second engine and degrades cleanly when it is absent. |
@@ -109,10 +110,10 @@ Every number below was measured on this tree, on the machine named under the tab
 | Scan, `examples/vault` (2 contracts, 30 findings) | **397 ms** (median of 5) | `node bin/server.mjs scan examples/vault`, wall clock, engine cached |
 | Scan, `examples/token` (1 contract, 8 findings) | **410 ms** (median of 5) | same command against the smaller example |
 | Outline, no engine needed | **61 ms** (median of 5) | `node bin/server.mjs outline examples/vault` |
-| Test suite | **117 tests, 2,938 ms** | `node --test`, the runner's own `duration_ms` |
+| Test suite | **129 tests** | `node --test`; 4 of them need the network and skip without it |
 | Benchmark corpus (15 contracts) | **10 of 12 planted flaws caught**, 10 findings on the 3 clean contracts, 51 findings in total | `npm run bench`, which rewrites `bench/results.json`; the case-by-case table is [bench/RESULTS.md](bench/RESULTS.md) |
 | Reports for the vault example | **47,465 bytes SARIF**, 24,983 bytes Markdown | `ls -l` after `scan examples/vault --sarif … --markdown …` |
-| Code | **3,736 lines** in `lib/`, 84 in `bin/` and `server.mjs`, 1,425 of tests, 481 of scripts and benchmark | `wc -l` over each |
+| Code | **3,980 lines** in `lib/`, 84 in `bin/` and `server.mjs`, 1,605 of tests, 481 of scripts and benchmark | `wc -l` over each |
 | Runtime dependencies | **1** (`saferico`, the engine) | `package.json`; there is no dev dependency |
 
 Machine: one vCPU on an Intel Xeon 6975P-C, 2 GB RAM, Linux 7.3.4, Node 22.24.0. The first scan of a fresh process also downloads and verifies the engine bundle; that request is not in the numbers above, and it is the slowest thing the tool ever does.
@@ -193,6 +194,7 @@ lib/outline.mjs       the attack surface: contracts, functions, entry points, ca
 lib/triage.mjs        findings grouped by cause, ranked by risk removed per fix
 lib/verify.mjs        baseline re-scan, matching by detector + file + function
 lib/suppress.mjs      inline comments and .saferico-ignore.json, with reasons
+lib/baseline.mjs      .saferico-baseline.json: gate only findings added since it was written
 lib/confidence.mjs    located vs file-level, and what each one means
 lib/export.mjs        SARIF 2.1.0, Markdown and JSON
 lib/brief.mjs         the handoff document for a human reviewer
@@ -200,7 +202,7 @@ lib/diff.mjs          which files changed, and what was not scanned
 lib/snippet.mjs       the code around a finding, from the scan-time snapshot
 lib/catalog.mjs       the 203-class catalogue
 lib/sourcify.mjs      verified source for a deployed address
-test/                 117 tests; the loop runs against a stand-in engine
+test/                 129 tests; the loop runs against a stand-in engine
 bench/                15 labelled contracts and the script that measures recall
 ```
 
@@ -224,9 +226,9 @@ Three rules hold it together:
 Nothing below is claimed as done.
 
 - [ ] Drive one real Claude Code, Cursor and Codex session end to end and record what happened
-- [ ] Exercise the Slither cross-check against a real install and publish the agreement numbers
+- [ ] Exercise the Slither cross-check against a real install and publish the agreement numbers (the `live` CI job now runs it on every pull request and writes the result to the job summary)
 - [ ] Keep a scan history on disk so a verify can compare against a scan from last week
-- [ ] A baseline file in the repository so a legacy codebase can gate only new findings
+- [x] A baseline file in the repository so a legacy codebase can gate only new findings (`scan --write-baseline`, 0.4.0)
 - [ ] Structured findings for the most common business-logic shapes, with the same honesty about confidence
 
 A longer guide — quickstart, a worked example, the FAQ and troubleshooting — is in [docs/GUIDE.md](docs/GUIDE.md).
@@ -235,7 +237,7 @@ A longer guide — quickstart, a worked example, the FAQ and troubleshooting —
 
 ```bash
 npm install
-npm test        # 117 tests, about 3 seconds
+npm test        # 129 tests
 npm run bench   # the corpus; rewrites bench/results.json
 ```
 

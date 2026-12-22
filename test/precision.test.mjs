@@ -119,3 +119,21 @@ test("precision: with no source text, nothing is dropped", () => {
   assert.equal(out.dropped.length, 0);
   assert.equal(out.kept.length, 2);
 });
+
+test("precision: one bounded unchecked block does not vouch for an unbounded one", () => {
+  const src = `contract A {
+  function f(uint[] calldata a) external { unchecked { for (uint i; i < a.length; ++i) { } } }
+  function g(uint x, uint y) external pure returns (uint) { unchecked { return x * y; } }
+}`;
+  const out = refine([F("SAFE-0121")], { "A.sol": src });
+  assert.equal(out.kept[0].sev, F("SAFE-0121").sev, "kept at its own severity");
+  assert.equal(out.downgraded.length, 0);
+});
+
+test("precision: assembly is cleared only when every block is annotated memory-safe", () => {
+  const both = `contract A { function f() external { assembly ("memory-safe") { } } function g() external { /// @solidity memory-safe-assembly
+    assembly { } } }`;
+  const mixed = `contract A { function f() external { assembly ("memory-safe") { } } function g() external { assembly { sstore(0, 1) } } }`;
+  assert.equal(refine([F("SAFE-0235")], { "A.sol": both }).dropped.length, 1);
+  assert.equal(refine([F("SAFE-0235")], { "A.sol": mixed }).dropped.length, 0);
+});

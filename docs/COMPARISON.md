@@ -3,20 +3,26 @@
 saferico-audit-mcp is an MCP server: an assistant or an editor calls it, and it scans Solidity, ranks the findings
 into causes, verifies a fix and writes the handoff when a human auditor is needed. It is not a hosted product.
 
-Every cell about another tool comes from that tool's own documentation, fetched on 21 December 2026 and linked
-under **Sources**.
+Every cell about another tool comes from that tool's own documentation, fetched on 21 and 22 December 2026 and
+linked under **Sources**. A cell that says "not stated" means the page linked does not say, not that the feature
+cannot exist.
 
-| | **saferico-audit-mcp** | Slither [1] | SolidityScan [2] | Nethermind AuditAgent [3] |
+| | **saferico-audit-mcp** | Slither + Slither-MCP [1][4] | SolidityScan [2] | Nethermind AuditAgent [3][5][6] |
 |---|---|---|---|---|
-| Licence | MIT | AGPL-3.0 | Proprietary, cloud service | Proprietary, cloud service |
-| Runs on your machine, offline | Yes, no key, nothing uploaded | Yes, a local Python tool | No, "cloud-based" | No, a hosted scanner |
-| Interface | MCP server over stdio (11 tools) plus a CLI | Command-line framework and Python API | Web app, CI integrations and API | Web app |
-| Detection engine | saferico-cli, 201 detectors over 203 classes, MIT, in-process | "a suite of vulnerability detectors" (count not stated on its README) | "All Detectors" is a paid-plan line; the set is not published | An AI model; the page states no detector list |
-| Ranked fix order across findings | Yes, `saferico_triage`: causes ranked by risk removed per fix | Not described on its README | Not described | Not described |
-| Fix verification, before and after | Yes, `saferico_verify_fix`: fixed, still present, introduced | Not described on its README | Scans after mitigation, as a new report | Not described |
-| SARIF for code scanning | Yes | Yes, Slither has SARIF output | Not stated on the pages fetched | Not stated on the page fetched |
-| Price | Free | Free | "$29.99 / ondemand, 1,000 LOC", "two free scans upon signing up" | Not stated on the page fetched |
-| Reachable from an assistant | Yes, that is the point | No MCP interface described | API, not an MCP server | No MCP interface described |
+| Licence | MIT | AGPL-3.0 (dual licence for commercial use) | Proprietary, cloud service | Proprietary, cloud service |
+| Runs on your machine, offline | Yes, no key, nothing uploaded | Yes, a local Python tool | No, "cloud-based" | No: contracts go up as a ZIP and are scanned remotely |
+| Interface | MCP server over stdio (16 tools, 3 prompts), a CLI and a GitHub Action | CLI and Python API; Slither-MCP adds an MCP server | Web app, CI integrations and API | MCP server (8 tools), web app, CI and API |
+| Account or payment | None | None | Account; "two free scans upon signing up" | Browser sign-in; credits or a card per scan |
+| Price | Free | Free | From $29.99 on demand for 1,000 LOC | $0.05 per billable line ($100 for a 2,000-line contract), or $149 to $199 a month for Pro; $50 of credit on sign-up |
+| Needs the project to compile | No | Yes | Not stated | Not stated |
+| Detection engine | saferico-cli, 201 detectors over 203 classes, MIT, in-process | "a suite of vulnerability detectors" | Not published | An AI model; no detector list |
+| Ranked fix order across findings | Yes, `saferico_triage` | Not described | Not described | Not described |
+| Fix verification, before and after | Yes, `saferico_verify_fix`: fixed, still present, introduced, and suppressed rather than fixed | Not described | Scans after mitigation, as a new report | Not described |
+| Only the files a change touched | Yes, `saferico_scan_diff` and `diff --base` | Not described | Not stated | CI pull-request scans, $2 minimum each |
+| Gate only on new findings (baseline) | Yes, `.saferico-baseline.json` | Not described | Not stated | "The CI baseline" is free; how it gates is not described |
+| False positives on the record | Inline comments, an ignore file, `saferico_dismiss`; all listed in every report | Triage mode to filter individual results | Not stated | "Finding exclusions" page |
+| Scan a deployed contract | Yes, keyless, from Sourcify | Not described on its README | Not stated on the pages fetched | Not stated |
+| SARIF for code scanning | Yes | Yes | Not stated | Not stated |
 
 ## Where saferico-audit-mcp is worse
 
@@ -37,3 +43,10 @@ under **Sources**.
 2. SolidityScan docs, "cloud-based smart contract vulnerability scanner": https://docs.solidityscan.com/
    SolidityScan pricing, $29.99 on-demand for 1,000 LOC, two free scans on signup: https://solidityscan.com/pricing
 3. Nethermind AuditAgent product page: https://auditagent.nethermind.io/
+4. Trail of Bits, "Level up your Solidity LLM tooling with Slither-MCP", AGPLv3 with dual licensing:
+   https://blog.trailofbits.com/2025/11/15/level-up-your-solidity-llm-tooling-with-slither-mcp/
+5. AuditAgent scan pricing, $0.05 per billable line, $50 of credit for new accounts, CI scans with a 200-credit
+   minimum and a free CI baseline: https://docs.auditagent.nethermind.io/pricing/scan-pricing
+   AuditAgent plans, Pro $199 a month or $149 a month billed annually: https://docs.auditagent.nethermind.io/pricing/subscription-plans
+6. AuditAgent MCP server, eight tools including `prepare_zip_upload`, `scan` (quotes a price first) and `scan_results`:
+   https://claudemarketplaces.com/mcp/io.github.nethermindeth/auditagent

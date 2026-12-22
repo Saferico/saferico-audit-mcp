@@ -236,13 +236,18 @@ Audit only what changed.
 
 | Input | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `path` | string | no | Repository root. Default the server's working directory. |
-| `base` | string | no | Diff against this ref, e.g. `origin/main` (the pull-request question). |
+| `path` | string | no | Repository root, or any folder inside it. Paths are reported relative to it. Default the server's working directory. |
+| `base` | string | no | Diff against this ref, e.g. `origin/main` (the pull-request question). It must resolve to a commit: an unknown ref is an error, never an empty diff, and anything that looks like a git option is refused. |
 | `staged` | boolean | no | Only what is staged (the pre-commit question). Cannot be combined with `base`. |
-| `files` | string[] | no | Explicit repo-relative paths, when git is not the source of truth. |
+| `files` | string[] | no | Explicit `.sol` paths relative to `path`, when git is not the source of truth. Paths outside `path` are refused. |
+| `useIgnoreFile` | boolean | no | Apply `.saferico-ignore.json`. Default true. |
+| `useBaseline` | boolean | no | Apply `.saferico-baseline.json`. Default true. |
+| `raw` | boolean | no | Skip the precision pass. Default false. |
 | `failOn` | enum | no | As above. |
 | `maxFiles` | integer | no | Default 200. |
 | `engineVersion` | string | no | As above. |
+
+A changed file gets the same answer here as from `saferico_scan`: the same precision pass, inline `saferico-disable` comments, ignore file and baseline. A diff scan can be the baseline of `saferico_verify_fix`, which re-scans the same files.
 
 Returns the same shape as `saferico_scan`, plus `scope` (what it diffed against and which files) and `covers`, a sentence that says the rest of the repository was not scanned. A diff scan never reports itself as a clean repository.
 
@@ -267,12 +272,14 @@ Returns SARIF 2.1.0: one run, a rule per detector with `security-severity` and S
 
 | Input | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `format` | enum | yes | `sarif`, `markdown` or `json`. |
-| `output_path` | string | no | Write to this file. Without it the document comes back in the result. |
+| `format` | enum | no | `sarif` (default), `markdown`, `json` or `baseline`. |
+| `output_path` | string | no | Write to this file. Without it the document comes back in the result; a `baseline` export defaults to `.saferico-baseline.json` in the scanned folder. |
 | `overwrite` | boolean | no | Replace an existing file. |
 | `project` | string | no | Project name in the markdown report. |
 
 Markdown is the human report: every finding with its code, the classes, and what was suppressed. SARIF is the same document GitHub code scanning reads, with a fingerprint per finding.
+
+`baseline` records the findings that are open now. Commit the file and every later scan of that folder fails only on findings that are not in it; the ones in it stay listed as suppressed, marked *pre-existing*, with the date the baseline was written. Matching is by detector, file and function, and counts per function, so a second copy of an old finding in the same function is new.
 
 ---
 
