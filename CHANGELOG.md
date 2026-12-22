@@ -2,6 +2,30 @@
 
 All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers match the badge in the README and the git tags.
 
+## [0.4.0] - 2026-12-22
+
+### Security
+
+- `saferico_scan_diff` passed `base` to git as given. A base such as `--output=<file>` is read by git as an option, so it wrote a file wherever the caller pointed, and because the diff then listed nothing the scan answered "no .sol file changed, pass". A base must now look like a ref and resolve to a commit before anything is diffed; an unknown ref is an error, never an empty diff.
+- Explicit `files` on `saferico_scan_diff` are confined to the scanned folder and must be `.sol`. A path such as `../../etc/passwd` was read and analysed.
+
+### Fixed
+
+- A diff scan ignored inline `saferico-disable` comments, `.saferico-ignore.json` and the precision pass, so the same file got a different answer from `saferico_scan_diff` than from `saferico_scan`, on exactly the pull requests CI gates. It now goes through the same steps.
+- A diff scan stored its snapshot in the wrong shape, so `saferico_finding` on a diff scan read the edited file instead of the scanned one.
+- A diff scan run from a folder inside the repository with `base` found the changed files but looked for them in the wrong place and refused to report ("none of the changed files could be analysed"). Paths are now relative to the folder you scan.
+- `saferico_verify_fix` could not take a diff scan as its baseline. It now re-scans the same files with the same engine and options.
+- `saferico_verify_fix` re-scanned a `raw` baseline with the precision pass on, so every finding the pass drops read as fixed. The baseline's `raw` setting is now kept.
+- The precision pass downgraded an unbounded `unchecked` block when another block in the file was bounded, and dropped every assembly finding in a file when one block was annotated memory-safe. Both now require every block in the file to qualify.
+
+### Added
+
+- A baseline: `scan --write-baseline` (or `saferico_export` with `format: "baseline"`) records the findings that are open now in `.saferico-baseline.json`. Later scans and diffs fail only on new findings; the old ones stay in every report, SARIF included, marked *pre-existing*. `--no-baseline` / `useBaseline: false` turns it off.
+- `saferico_scan_address` scans only the deployed contract's own file and what it imports. A verification carries every file the compiler saw, and on Uniswap's V3 Factory that was 357 files, tests and periphery included, so the scan reported findings in code that is not deployed at that address. `allSources: true` keeps the old behaviour.
+- `useIgnoreFile`, `useBaseline` and `raw` on `saferico_scan_diff`, and `--no-ignore-file`, `--no-baseline`, `--raw` on the `diff` command.
+- A `live` CI job that runs the real engine over `bench/`, scans five well-known verified mainnet contracts through Sourcify, and runs the Slither cross-check, with the results in the job summary.
+- `docs/COMPARISON.md` corrected and extended: AuditAgent has an MCP server and per-line pricing, Slither has Slither-MCP, and the table now covers diff scans, baselines, false positives and deployed contracts.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
@@ -24,4 +48,5 @@ All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog]
 - The precision pass no longer removes findings it cannot justify; every removal is listed with its reason.
 - An unknown tool argument is an error instead of a silent default.
 
+[0.4.0]: https://github.com/Saferico/saferico-audit-mcp/compare/898a8f5...main
 [0.3.0]: https://github.com/Saferico/saferico-audit-mcp/releases/tag/v0.3.0

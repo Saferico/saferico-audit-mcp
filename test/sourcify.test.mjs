@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { chainId, checkAddress, confine, fetchVerified, materialise } from "../lib/sourcify.mjs";
+import { chainId, checkAddress, confine, fetchVerified, materialise, importClosure } from "../lib/sourcify.mjs";
 import { callTool, resetSession } from "../lib/tools.mjs";
 import { reset } from "../lib/store.mjs";
 import { fakeEngine } from "./helpers/fake-engine.mjs";
@@ -95,4 +95,33 @@ test("a contract made only of library files is still scanned", async () => {
   const scan = await callTool("saferico_scan_address", { address: ADDR }, ctx);
   assert.equal(scan.files_analysed, 1);
   assert.ok(scan.warnings.some((w) => /libraries were scanned too/.test(w)));
+});
+
+test("only the deployed contract's file and its imports are scanned by default", async () => {
+  const sources = {
+    "contracts/Factory.sol": { content: 'pragma solidity ^0.8.0;\nimport "./Pool.sol";\nimport {Lib} from "contracts/libraries/Lib.sol";\ncontract Factory { function setOwner(address o) external {} }\n' },
+    "contracts/Pool.sol": { content: 'pragma solidity ^0.8.0;\nimport "./interfaces/IPool.sol";\ncontract Pool {}\n' },
+    "contracts/interfaces/IPool.sol": { content: "interface IPool {}\n" },
+    "contracts/libraries/Lib.sol": { content: "library Lib {}\n" },
+    "contracts/test/TestCallee.sol": { content: "pragma solidity ^0.8.0;\ncontract TestCallee { function mint(address a, uint256 n) external {} }\n" },
+    "contracts/periphery/Router.sol": { content: "contract Router {}\n" },
+  };
+  const fetchImpl = mockFetch([[/\/v2\//, json(200, { match: "exact_match", compilation: { name: "Factory", fullyQualifiedName: "contracts/Factory.sol:Factory" }, sources })]]);
+  const got = await fetchVerified({ chain: 1, address: ADDR, fetchImpl });
+  assert.equal(got.targetFile, "contracts/Factory.sol");
+  const closure = importClosure(Object.fromEntries(Object.entries(sources).map(([k, v]) => [k, v.content])), "contracts/Factory.sol");
+  assert.deepEqual([...closure].sort(), ["contracts/Factory.sol", "contracts/Pool.sol", "contracts/interfaces/IPool.sol", "contracts/libraries/Lib.sol"]);
+
+  reset(); resetSession();
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "saferico-closure-"));
+  const scan = await callTool("saferico_scan_address", { address: ADDR }, { engine: fakeEngine(), fetch: fetchImpl, tmpDir });
+  assert.equal(scan.onchain.deployed_file, "contracts/Factory.sol");
+  assert.equal(scan.onchain.files_not_in_deployed_contract, 2);
+  assert.ok(!scan.findings.some((f) => /TestCallee/.test(f.location)), "test contracts are not the deployed code");
+  assert.ok(scan.warnings.some((w) => /does not import/.test(w)));
+
+  reset(); resetSession();
+  const all = await callTool("saferico_scan_address", { address: ADDR, allSources: true }, { engine: fakeEngine(), fetch: fetchImpl, tmpDir });
+  assert.equal(all.onchain.files_not_in_deployed_contract, 0);
+  assert.ok(all.findings.some((f) => /TestCallee/.test(f.location)));
 });

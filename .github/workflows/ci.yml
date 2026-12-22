@@ -25,3 +25,22 @@ jobs:
         run: node bin/server.mjs --print-tools > /dev/null
       - name: CLI works offline (outline needs no engine)
         run: node bin/server.mjs outline examples/vault | grep -q "Vault.sweep"
+
+  # The real services, not the stand-ins the unit tests use: the hash-checked
+  # engine over bench/, Sourcify for real verified contracts, and Slither as
+  # a second engine. It fails only on a broken answer, never on a service that
+  # could not be reached, and its report is in the job summary.
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Live checks
+        run: node scripts/live-check.mjs

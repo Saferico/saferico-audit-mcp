@@ -51,7 +51,12 @@ if (has("help") || has("h")) {
     `  saferico-audit-mcp                 start the server on stdio (what a client runs)\n` +
     `  saferico-audit-mcp scan <path|0xaddress> [--fail-on high] [--sarif out.sarif] [--markdown out.md]\n` +
     `                     [--exclude "test/**,script/**"] [--slither on] [--chain base] [--json]\n` +
+    `                     [--write-baseline] [--no-baseline] [--no-ignore-file] [--raw]\n` +
     `                                     scan from a terminal or CI; exits 1 when the gate fails\n` +
+    `  saferico-audit-mcp diff [path] [--base origin/main | --staged] [--sarif out.sarif]\n` +
+    `                                     scan only the .sol files a change touched\n` +
+    `  saferico-audit-mcp brief <path> [--out AUDIT-BRIEF.md]   write the handoff for a human reviewer\n` +
+    `  saferico-audit-mcp detectors [query]  search the vulnerability catalogue\n` +
     `  saferico-audit-mcp outline <path>  map contracts and the entry points anyone can call\n` +
     `  saferico-audit-mcp --print-tools   print the tool names and schemas as JSON\n` +
     `  saferico-audit-mcp --version       print the version\n\n` +

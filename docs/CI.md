@@ -52,7 +52,7 @@ npx -y github:Saferico/saferico-audit-mcp outline contracts
 
 | Command | What it does |
 | --- | --- |
-| `scan [path]` | Audit every `.sol` under the path. Takes `--exclude`, `--slither`, `--max-files`, `--engine-version`. |
+| `scan [path]` | Audit every `.sol` under the path. Takes `--exclude`, `--slither`, `--max-files`, `--engine-version`, `--write-baseline`, `--no-baseline`, `--no-ignore-file`, `--raw`. |
 | `diff` | Audit only the `.sol` files that changed (`--base <ref>`, or `--staged`). |
 | `brief [path]` | Write the audit brief as markdown (`--out`, default `AUDIT-BRIEF.md`). |
 | `outline [path]` | Map the attack surface: entry points, access, call graph. |
@@ -70,6 +70,15 @@ The default gate is `high`, and a real repository usually has some. A first pull
 npx -y github:Saferico/saferico-audit-mcp scan contracts --fail-on critical   # first week: block only the worst
 npx -y github:Saferico/saferico-audit-mcp scan contracts --fail-on high       # once the criticals are gone
 ```
+
+Or keep the gate at `high` from day one and gate only on what is new. Write a baseline once and commit it:
+
+```bash
+npx -y github:Saferico/saferico-audit-mcp scan contracts --write-baseline   # writes contracts/.saferico-baseline.json
+git add contracts/.saferico-baseline.json
+```
+
+From then on `scan` and `diff` fail only on findings that are not in the baseline. The old ones are still in every report, SARIF included, marked *pre-existing*, until someone fixes them and deletes the line. `--no-baseline` shows the full picture again.
 
 ## What the SARIF contains
 
