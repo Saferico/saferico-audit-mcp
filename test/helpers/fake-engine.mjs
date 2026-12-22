@@ -35,7 +35,7 @@ export function fakeEngine({ version = "test-1" } = {}) {
         findings.push({ id: "SAFE-0006", sev: "critical", title: "Missing Access Control", fn: name, detail: `${name} changes privileged state with no access check`, description: "Restrict the function with an access-control modifier. Anyone can call it today." });
       }
       if (/tx\.origin/.test(body)) {
-        findings.push({ id: "SAFE-0040", sev: "high", title: "tx.origin Authentication", fn: name, detail: "authorisation reads tx.origin", description: "Use msg.sender for authorisation." });
+        findings.push({ id: "SAFE-0007", sev: "high", title: "tx.origin Authentication", fn: name, detail: "authorisation reads tx.origin", description: "Use msg.sender for authorisation." });
       }
     }
     const crit = findings.filter((f) => f.sev === "critical").length;

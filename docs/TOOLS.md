@@ -70,10 +70,13 @@ Scan a contract that is already deployed.
 | `address` | string | yes | The contract address. |
 | `chain` | string | no | Chain name. Default `ethereum`. |
 | `includeDependencies` | boolean | no | Also fetch and scan the imported files. |
+| `followProxy` | boolean | no | Default `true`. When the address is a proxy that Sourcify resolves, scan the implementation behind it. `false` scans the proxy itself. |
 | `failOn` | enum | no | As above. |
 | `engineVersion` | string | no | As above. |
 
 The verified source is fetched from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scanned exactly like a folder. If Sourcify has no verified source for it, the tool says so; it does not guess.
+
+When the address is a proxy, `onchain.proxy` says so: the proxy address, its type as Sourcify reports it, the implementation, and which of the two was scanned. If the implementation has no verified source, the proxy is scanned and a warning says that the logic behind it was not.
 
 ---
 
@@ -272,14 +275,41 @@ Returns SARIF 2.1.0: one run, a rule per detector with `security-severity` and S
 
 | Input | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `format` | enum | no | `sarif` (default), `markdown`, `json` or `baseline`. |
+| `format` | enum | no | `sarif` (default), `markdown`, `html`, `json` or `baseline`. |
 | `output_path` | string | no | Write to this file. Without it the document comes back in the result; a `baseline` export defaults to `.saferico-baseline.json` in the scanned folder. |
 | `overwrite` | boolean | no | Replace an existing file. |
 | `project` | string | no | Project name in the markdown report. |
 
-Markdown is the human report: every finding with its code, the classes, and what was suppressed. SARIF is the same document GitHub code scanning reads, with a fingerprint per finding.
+Markdown is the human report: every finding with its code, the classes, and what was suppressed. HTML is the same report as one page you can send to a client: every value is escaped, and it has no script and loads nothing from outside. SARIF is the same document GitHub code scanning reads, with a fingerprint per finding.
 
 `baseline` records the findings that are open now. Commit the file and every later scan of that folder fails only on findings that are not in it; the ones in it stay listed as suppressed, marked *pre-existing*, with the date the baseline was written. Matching is by detector, file and function, and counts per function, so a second copy of an old finding in the same function is new.
+
+---
+
+## `saferico_poc`
+
+Write a Foundry test that tries the exploit a finding describes.
+
+| Input | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `scan_id` | string | yes | From any scan tool, or a history id. |
+| `finding` | string | yes | `F1`, or a detector id such as `SAFE-0006`. |
+| `output_path` | string | no | Write the test here. Must end in `.t.sol`. Without it the test comes back in the result. |
+| `overwrite` | boolean | no | Replace an existing file. |
+| `import_path` | string | no | How the test imports the contract. By default it is the path from the test to the scanned file. |
+
+The test deploys the contract from an `owner` address and attacks it from an `attacker` address that holds no role. Access control, reentrancy, tx.origin, selfdestruct and unchecked calls each get their own attack. When the effect is plain (an outsider minting to themselves, or taking ownership), the test asserts it and `asserts_effect` is `true`: a pass then proves the finding. Otherwise the assertion is a marked TODO, because a test that passes without checking the effect proves nothing. Arguments are filled from their names and types; constructor arguments the contract needs are placeholders to check.
+
+---
+
+## `saferico_history`
+
+| Input | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `path` | string | no | Only scans of this folder or file. |
+| `limit` | number | no | How many, newest first. Default 20. |
+
+Lists the scans saved on this machine with their history id, target, date, counts and gate. A history id works anywhere a `scan_id` does, after the server has restarted. Scans are kept in `~/.cache/saferico-audit-mcp/scans` (the user cache folder on Windows and macOS), readable only by you, the newest 100. `SAFERICO_HISTORY_DIR` moves them and `SAFERICO_HISTORY=off` stops saving.
 
 ---
 

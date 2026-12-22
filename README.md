@@ -7,7 +7,7 @@
 [![version](https://img.shields.io/badge/version-0.4.0-2ea44f)](CHANGELOG.md)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
-![tests](https://img.shields.io/badge/tests-130%20passing-2ea44f)
+![tests](https://img.shields.io/badge/tests-139%20passing-2ea44f)
 ![dependencies](https://img.shields.io/badge/runtime%20dependencies-1-2ea44f)
 ![MCP](https://img.shields.io/badge/MCP-2025--06--18-6e40c9)
 
@@ -85,13 +85,17 @@ Requirements: Node 18 or newer. The first scan downloads the detector engine fro
 
 | | What | Detail |
 | --- | --- | --- |
-| 🧭 | **16 tools** | Scan a directory, a string of Solidity, or a deployed contract; map the attack surface; triage; read one finding or page through many; dismiss with a reason; verify a fix; export; write the brief; browse the catalogue; diff a branch; produce SARIF. |
+| 🧭 | **18 tools** | Scan a directory, a string of Solidity, or a deployed contract; map the attack surface; triage; read one finding or page through many; dismiss with a reason; verify a fix; write an exploit test; look up past scans; export; write the brief; browse the catalogue; diff a branch; produce SARIF. |
+| 🧪 | **An exploit test per finding** | `saferico_poc` (or `poc <path> --finding F1`) writes a Foundry test that deploys the contract and attacks it as an outsider: access control, reentrancy, tx.origin phishing, selfdestruct and unchecked calls each get their own shape. Where the effect is plain, such as an outsider minting to themselves or taking ownership, the test asserts it, so a pass proves the finding. CI compiles and runs one against the real engine on every change. |
+| 🔁 | **Proxies followed** | `saferico_scan_address` reads Sourcify's proxy resolution and scans the implementation behind a proxy, since that is the code that holds the money. It says which address it scanned. |
+| 🗂️ | **Scans survive a restart** | Every scan is saved on your machine (`~/.cache/saferico-audit-mcp/scans`, owner-only permissions, the newest 100). `saferico_history` lists them, and a history id works anywhere a `scan_id` does, so `verify_fix` can compare against last week. `SAFERICO_HISTORY=off` turns it off. |
 | 🎯 | **The loop, not just the scan** | Triage orders by risk removed per fix, verify answers fixed / still present / introduced, and a dismissed finding leaves the gate but stays in every report with its reason. |
 | 🔍 | **201 detectors, 203 classes** | The SaferICO engine, MIT, run locally. `saferico_detectors` browses every class with its severity, SWC and CWE, a plain explanation, a fix written as code and a PoC sketch, before anything is wrong. |
 | 🌐 | **Deployed contracts** | `saferico_scan_address` fetches the verified source from [Sourcify](https://sourcify.dev) by chain and address, with no API key, and scans it like a folder. |
 | 🏷️ | **Confidence, honestly** | Every finding carries `located` (the detector named a function or a line) or `file-level` (the pattern is somewhere in the file). That is a localisation grade, not a probability, and the engine does not publish one to invent. |
 | 🙈 | **False positives recorded** | `// saferico-disable-next-line SAFE-0012 -- owner is a 48h timelock`, or `.saferico-ignore.json` with a reason. An entry without a reason is refused, and verify reports a finding that vanished behind a new comment as *suppressed, not fixed*. |
-| 📤 | **SARIF 2.1.0 and Markdown** | For GitHub code scanning, with a fingerprint per finding so the same issue is tracked across edits, plus a Markdown report with the code and a JSON form for anything else. |
+| 📤 | **SARIF, HTML, Markdown, JSON** | SARIF 2.1.0 for GitHub code scanning, with a fingerprint per finding so the same issue is tracked across edits; a one-page HTML report with no script and no outside request, to send to a client; Markdown with the code; JSON for anything else. |
+| 💬 | **A comment on the pull request** | `pr-comment: true` on the Action posts the findings as one comment that links each to its line, and updates the same comment on every push instead of adding a new one. |
 | 📏 | **Gate only what is new** | `scan --write-baseline` records the findings a legacy codebase already has in `.saferico-baseline.json`. Later scans fail only on new ones, and the old ones stay in every report marked *pre-existing*. |
 | 🔀 | **Diff-aware scanning** | `saferico_scan_diff` audits only the files that changed and always says what it did not look at, so a pass on a diff is never mistaken for a clean repository. |
 | 🧩 | **Three MCP prompts** | `saferico-audit-loop`, `saferico-pre-deploy` and `saferico-review-deployed`, which most clients show as slash commands. |
@@ -105,12 +109,12 @@ Every number below was measured on this tree, on the machine named under the tab
 
 | What | Number | How it was measured |
 | --- | --- | --- |
-| Cold start to ready | **52 ms** (median of 5) | spawned `node bin/server.mjs` and stopped the timer when its first stderr line (`ready: 16 tools…`) arrived |
+| Cold start to ready | **52 ms** (median of 5) | spawned `node bin/server.mjs` and stopped the timer when its first stderr line (`ready: 18 tools…`) arrived |
 | CLI start, engine already cached | **56 ms** (median of 5) | `node bin/server.mjs --version`, wall clock |
 | Scan, `examples/vault` (2 contracts, 30 findings) | **397 ms** (median of 5) | `node bin/server.mjs scan examples/vault`, wall clock, engine cached |
 | Scan, `examples/token` (1 contract, 8 findings) | **410 ms** (median of 5) | same command against the smaller example |
 | Outline, no engine needed | **61 ms** (median of 5) | `node bin/server.mjs outline examples/vault` |
-| Test suite | **130 tests** | `node --test`; 4 of them need the network and skip without it |
+| Test suite | **139 tests** | `node --test`; 4 of them need the network and skip without it |
 | Benchmark corpus (15 contracts) | **10 of 12 planted flaws caught**, 10 findings on the 3 clean contracts, 51 findings in total | `npm run bench`, which rewrites `bench/results.json`; the case-by-case table is [bench/RESULTS.md](bench/RESULTS.md) |
 | Reports for the vault example | **47,465 bytes SARIF**, 24,983 bytes Markdown | `ls -l` after `scan examples/vault --sarif … --markdown …` |
 | Code | **3,980 lines** in `lib/`, 84 in `bin/` and `server.mjs`, 1,605 of tests, 481 of scripts and benchmark | `wc -l` over each |
@@ -188,7 +192,7 @@ One process, one dependency, no build step. The engine does the analysis; this r
 ```
 bin/server.mjs        stdio MCP server, and the CLI entry point
 lib/protocol.mjs      JSON-RPC framing, initialize, tools/list, tools/call, prompts
-lib/tools.mjs         the 16 tools and their argument schemas
+lib/tools.mjs         the 18 tools and their argument schemas
 lib/engine.mjs        engine bundle fetch, SHA-256 verification, version pinning
 lib/outline.mjs       the attack surface: contracts, functions, entry points, call graph
 lib/triage.mjs        findings grouped by cause, ranked by risk removed per fix
@@ -202,7 +206,7 @@ lib/diff.mjs          which files changed, and what was not scanned
 lib/snippet.mjs       the code around a finding, from the scan-time snapshot
 lib/catalog.mjs       the 203-class catalogue
 lib/sourcify.mjs      verified source for a deployed address
-test/                 130 tests; the loop runs against a stand-in engine
+test/                 139 tests; the loop runs against a stand-in engine
 bench/                15 labelled contracts and the script that measures recall
 ```
 
@@ -237,7 +241,7 @@ A longer guide — quickstart, a worked example, the FAQ and troubleshooting —
 
 ```bash
 npm install
-npm test        # 130 tests
+npm test        # 139 tests
 npm run bench   # the corpus; rewrites bench/results.json
 ```
 

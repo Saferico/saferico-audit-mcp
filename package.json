@@ -1,7 +1,7 @@
 {
   "name": "saferico-audit-mcp",
-  "version": "0.4.0",
-  "description": "Free MCP server that gives an AI coding agent a full Solidity audit loop: map the attack surface, scan local code or a deployed contract, triage, fix, verify, record false positives, export SARIF \u2014 using the SaferICO detector engine locally, with no API key. The signed human review stays a human job at saferico.com.",
+  "version": "0.5.0",
+  "description": "Free MCP server that gives an AI coding agent a full Solidity audit loop: map the attack surface, scan local code or a deployed contract, triage, fix, verify, record false positives, export SARIF — using the SaferICO detector engine locally, with no API key. The signed human review stays a human job at saferico.com.",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -16,13 +16,14 @@
     "lib/",
     "README.md",
     "LICENSE",
-    "docs/"
+    "docs/",
+    "scripts/pr-comment.mjs"
   ],
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
-    "saferico": "^1.2.1"
+    "saferico": "https://codeload.github.com/Saferico/saferico-cli/tar.gz/bf8c24cd1907463e9cfb1be0110955378d6e9448"
   },
   "scripts": {
     "start": "node bin/server.mjs",

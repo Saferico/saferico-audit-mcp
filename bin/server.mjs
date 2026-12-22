@@ -20,7 +20,7 @@ const argv = process.argv.slice(2);
 
 /* Subcommands run the same tools from a terminal or a CI job, then exit with
    the gate's verdict. They write to stdout freely: no protocol is running. */
-if (["scan", "diff", "brief", "outline", "detectors"].includes(argv[0])) {
+if (["scan", "diff", "brief", "outline", "detectors", "poc"].includes(argv[0])) {
   const { runCli } = await import("../lib/cli.mjs");
   try {
     process.exitCode = await runCli(argv[0], argv.slice(1));
@@ -49,7 +49,7 @@ if (has("help") || has("h")) {
     `SaferICO detector engine on this machine. Nothing is uploaded and no key is needed.\n\n` +
     `Usage:\n` +
     `  saferico-audit-mcp                 start the server on stdio (what a client runs)\n` +
-    `  saferico-audit-mcp scan <path|0xaddress> [--fail-on high] [--sarif out.sarif] [--markdown out.md]\n` +
+    `  saferico-audit-mcp scan <path|0xaddress> [--fail-on high] [--sarif out.sarif] [--markdown out.md] [--html out.html]\n` +
     `                     [--exclude "test/**,script/**"] [--slither on] [--chain base] [--json]\n` +
     `                     [--write-baseline] [--no-baseline] [--no-ignore-file] [--raw]\n` +
     `                                     scan from a terminal or CI; exits 1 when the gate fails\n` +
@@ -57,6 +57,7 @@ if (has("help") || has("h")) {
     `                                     scan only the .sol files a change touched\n` +
     `  saferico-audit-mcp brief <path> [--out AUDIT-BRIEF.md]   write the handoff for a human reviewer\n` +
     `  saferico-audit-mcp detectors [query]  search the vulnerability catalogue\n` +
+    `  saferico-audit-mcp poc <path> --finding F1 [--out test/F1.t.sol]   a Foundry exploit test for one finding\n` +
     `  saferico-audit-mcp outline <path>  map contracts and the entry points anyone can call\n` +
     `  saferico-audit-mcp --print-tools   print the tool names and schemas as JSON\n` +
     `  saferico-audit-mcp --version       print the version\n\n` +
