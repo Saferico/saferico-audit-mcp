@@ -2,6 +2,12 @@
 
 All notable changes to saferico-audit-mcp. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers match the badge in the README and the git tags.
 
+## [0.7.1] - 2026-12-23
+
+### Changed
+
+- The engine comes from npm again: `saferico@^1.5.1`, in place of the saferico-cli commit on GitHub that 0.5.0 pinned until the release was published. Every test, the exploit-test benchmark and the live checks pass on it.
+
 ## [0.7.0] - 2026-12-23
 
 ### Added
